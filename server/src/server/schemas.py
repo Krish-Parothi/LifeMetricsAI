@@ -393,3 +393,58 @@ class DailyScoreOut(BaseModel):
     perfect_protocol: bool
     items: list[ScoreLineItem]
     events: list[HabitEventOut]
+
+
+class DashboardSummaryOut(BaseModel):
+    """Single-payload aggregate for fast client rendering of any calendar day."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    log_date: str
+    total_points: int
+    gym_streak: int
+    clean_streak: int
+    workout: DailyWorkoutOut
+    nutrition: DailyNutritionOut
+    score: DailyScoreOut
+    rules: list[PointRuleOut]
+    splits: list[WeeklySplitOut]
+
+
+class AnalyticsDayPoint(BaseModel):
+    """One day's metrics inside the multi-day analytics trend."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    log_date: str
+    muscle_group: str
+    gym_status: GymStatus
+    warmup_done: bool
+    completed_exercises: int
+    total_exercises: int
+    protein_g: float
+    protein_target_g: float
+    calories_kcal: float
+    water_ml: int
+    protocol_points: int
+    net_points: int
+    perfect_protocol: bool
+    relapsed: bool
+
+
+class AnalyticsOut(BaseModel):
+    """Multi-day performance analytics and ledger summary."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    end_date: str
+    days: int
+    total_points: int
+    gym_streak: int
+    clean_streak: int
+    average_score: float
+    gym_adherence_pct: float
+    protein_hit_days: int
+    perfect_days: int
+    trend: list[AnalyticsDayPoint]
+    recent_events: list[HabitEventOut]
