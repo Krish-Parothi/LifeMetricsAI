@@ -1,3 +1,19 @@
+import type {
+  AnalyticsSummary,
+  DailyExercise,
+  DailyNutrition,
+  DailyScore,
+  DailyWorkout,
+  DashboardSummary,
+  ExerciseStatus,
+  GymStatus,
+  MealType,
+  NutritionTargets,
+  PointRule,
+  SplitExercise,
+  WeeklySplit,
+} from "@/lib/types";
+
 export interface HealthResponse {
   status: "ok";
   service: string;
@@ -61,7 +77,16 @@ async function apiRequest<T>(
   });
 
   if (!response.ok) {
-    throw new Error(`Request failed (${response.status})`);
+    let message = `Request failed (${response.status})`;
+    try {
+      const errorPayload = (await response.json()) as { detail?: string };
+      if (errorPayload.detail) {
+        message = errorPayload.detail;
+      }
+    } catch {
+      // Ignore invalid error body
+    }
+    throw new Error(message);
   }
 
   const data = (await response.json()) as T;
@@ -88,5 +113,237 @@ export function pingBackend(payload: PingRequest, signal?: AbortSignal) {
     method: "POST",
     body: JSON.stringify(payload),
     signal,
+  });
+}
+
+export function fetchDashboard(logDate: string, signal?: AbortSignal) {
+  return apiRequest<DashboardSummary>(`/api/v1/dashboard/${logDate}`, {
+    method: "GET",
+    signal,
+  });
+}
+
+export function fetchAnalytics(
+  endDate: string,
+  days = 14,
+  signal?: AbortSignal,
+) {
+  return apiRequest<AnalyticsSummary>(
+    `/api/v1/analytics?end_date=${encodeURIComponent(endDate)}&days=${days}`,
+    { method: "GET", signal },
+  );
+}
+
+export function updateDailyWorkout(
+  logDate: string,
+  payload: {
+    muscle_group?: string;
+    gym_status?: GymStatus;
+    warmup_done?: boolean;
+    warmup_notes?: string;
+    workout_notes?: string;
+    apply_split_weekday?: number;
+  },
+) {
+  return apiRequest<DailyWorkout>(`/api/v1/workouts/${logDate}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function addDailyExercise(
+  logDate: string,
+  payload: {
+    name: string;
+    muscle_tag?: string;
+    target_sets: number;
+    target_reps: string;
+    weight_kg: number;
+    notes?: string;
+  },
+) {
+  return apiRequest<DailyWorkout>(`/api/v1/workouts/${logDate}/exercises`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateDailyExercise(
+  exerciseId: number,
+  payload: {
+    name?: string;
+    muscle_tag?: string;
+    target_sets?: number;
+    completed_sets?: number;
+    target_reps?: string;
+    weight_kg?: number;
+    status?: ExerciseStatus;
+    notes?: string;
+  },
+) {
+  return apiRequest<DailyExercise>(`/api/v1/workouts/exercises/${exerciseId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteDailyExercise(exerciseId: number) {
+  return apiRequest<DailyWorkout>(`/api/v1/workouts/exercises/${exerciseId}`, {
+    method: "DELETE",
+  });
+}
+
+export function reorderDailyExercises(logDate: string, exerciseIds: number[]) {
+  return apiRequest<DailyWorkout>(
+    `/api/v1/workouts/${logDate}/exercises/reorder`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ exercise_ids: exerciseIds }),
+    },
+  );
+}
+
+export function updateWeeklySplit(
+  weekday: number,
+  payload: {
+    muscle_group?: string;
+    is_rest_day?: boolean;
+    warmup_plan?: string;
+    notes?: string;
+  },
+) {
+  return apiRequest<WeeklySplit>(`/api/v1/splits/${weekday}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function addSplitExercise(
+  weekday: number,
+  payload: {
+    name: string;
+    muscle_tag?: string;
+    target_sets: number;
+    target_reps: string;
+    target_weight_kg: number;
+  },
+) {
+  return apiRequest<WeeklySplit>(`/api/v1/splits/${weekday}/exercises`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateSplitExercise(
+  exerciseId: number,
+  payload: {
+    name?: string;
+    muscle_tag?: string;
+    target_sets?: number;
+    target_reps?: string;
+    target_weight_kg?: number;
+  },
+) {
+  return apiRequest<SplitExercise>(`/api/v1/splits/exercises/${exerciseId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteSplitExercise(exerciseId: number) {
+  return apiRequest<WeeklySplit>(`/api/v1/splits/exercises/${exerciseId}`, {
+    method: "DELETE",
+  });
+}
+
+export function reorderSplitExercises(weekday: number, exerciseIds: number[]) {
+  return apiRequest<WeeklySplit>(
+    `/api/v1/splits/${weekday}/exercises/reorder`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ exercise_ids: exerciseIds }),
+    },
+  );
+}
+
+export function addMealEntry(
+  logDate: string,
+  payload: {
+    meal_type: MealType;
+    name: string;
+    calories_kcal: number;
+    protein_g: number;
+    carbs_g: number;
+    fat_g: number;
+    fiber_g: number;
+    water_ml: number;
+    micronutrients?: string;
+  },
+) {
+  return apiRequest<DailyNutrition>(`/api/v1/nutrition/${logDate}/meals`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteMealEntry(mealId: number) {
+  return apiRequest<DailyNutrition>(`/api/v1/nutrition/meals/${mealId}`, {
+    method: "DELETE",
+  });
+}
+
+export function updateNutritionTargets(payload: Partial<NutritionTargets>) {
+  return apiRequest<NutritionTargets>("/api/v1/nutrition/targets", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function logHabitEvent(
+  logDate: string,
+  payload: {
+    rule_id?: number;
+    slug?: string;
+    title?: string;
+    points?: number;
+    note?: string;
+  },
+) {
+  return apiRequest<DailyScore>(`/api/v1/points/${logDate}/events`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteHabitEvent(eventId: number) {
+  return apiRequest<DailyScore>(`/api/v1/points/events/${eventId}`, {
+    method: "DELETE",
+  });
+}
+
+export function createPointRule(payload: {
+  title: string;
+  description?: string;
+  category: "habit" | "penalty";
+  points: number;
+}) {
+  return apiRequest<PointRule>("/api/v1/points/rules", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updatePointRule(
+  ruleId: number,
+  payload: {
+    title?: string;
+    description?: string;
+    points?: number;
+    active?: boolean;
+  },
+) {
+  return apiRequest<PointRule>(`/api/v1/points/rules/${ruleId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
   });
 }
