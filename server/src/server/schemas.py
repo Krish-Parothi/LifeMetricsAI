@@ -295,3 +295,101 @@ class DailyNutritionOut(BaseModel):
     protein_goal_hit: bool
     hydration_goal_hit: bool
     entries: list[MealEntryOut]
+
+
+RuleCategory = Literal["protocol", "habit", "penalty"]
+
+
+class PointRuleOut(BaseModel):
+    """Configurable reward or penalty rule."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    slug: str
+    title: str
+    description: str
+    category: RuleCategory
+    points: int
+    is_system: bool
+    active: bool
+
+
+class PointRuleCreate(BaseModel):
+    """Create a custom positive habit or negative penalty rule."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=100)
+    description: str = Field(default="", max_length=250)
+    category: Literal["habit", "penalty"] = "habit"
+    points: int = Field(ge=-5000, le=5000)
+
+
+class PointRuleUpdate(BaseModel):
+    """Edit points, title, description, or active state of a rule."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str | None = Field(default=None, min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=250)
+    points: int | None = Field(default=None, ge=-5000, le=5000)
+    active: bool | None = None
+
+
+class HabitEventCreate(BaseModel):
+    """Log a positive habit or negative discipline penalty on a date."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rule_id: int | None = None
+    slug: str | None = Field(default=None, max_length=64)
+    title: str | None = Field(default=None, min_length=1, max_length=100)
+    points: int | None = Field(default=None, ge=-5000, le=5000)
+    note: str = Field(default="", max_length=250)
+
+
+class HabitEventOut(BaseModel):
+    """Persisted habit or penalty event."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    log_date: str
+    rule_id: int | None
+    slug: str
+    title: str
+    points: int
+    note: str
+    created_at: str
+
+
+class ScoreLineItem(BaseModel):
+    """Single itemized reward or penalty line in the daily score breakdown."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: str
+    label: str
+    category: Literal["protocol", "habit", "penalty"]
+    points: int
+    max_points: int | None = None
+    status: Literal["earned", "partial", "pending", "penalty"]
+    detail: str = ""
+    event_id: int | None = None
+
+
+class DailyScoreOut(BaseModel):
+    """Complete daily score breakdown (0..100 protocol + penalties + habits)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    log_date: str
+    protocol_points: int
+    protocol_max_points: int
+    auto_penalty_points: int
+    habit_points: int
+    net_points: int
+    perfect_protocol: bool
+    items: list[ScoreLineItem]
+    events: list[HabitEventOut]

@@ -12,6 +12,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from server.config import Settings, get_settings
 from server.db import init_db
+from server.routers.habits import router as habits_router
 from server.routers.nutrition import router as nutrition_router
 from server.routers.splits import router as splits_router
 from server.routers.workouts import router as workouts_router
@@ -123,6 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(splits_router)
     app.include_router(workouts_router)
     app.include_router(nutrition_router)
+    app.include_router(habits_router)
     return app
 
 
