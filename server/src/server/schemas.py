@@ -202,3 +202,96 @@ class DailyWorkoutUpdate(BaseModel):
     warmup_notes: str | None = Field(default=None, max_length=500)
     workout_notes: str | None = Field(default=None, max_length=1000)
     apply_split_weekday: int | None = Field(default=None, ge=0, le=6)
+
+
+MealType = Literal["breakfast", "lunch", "dinner", "snack", "shake", "supplement"]
+
+
+class NutritionTargetsOut(BaseModel):
+    """Daily protein, calorie, macro, fiber, and hydration targets."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    calories_kcal: int
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    fiber_g: float
+    water_ml: int
+
+
+class NutritionTargetsUpdate(BaseModel):
+    """Update daily nutrition and hydration targets."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    calories_kcal: int | None = Field(default=None, ge=500, le=10000)
+    protein_g: float | None = Field(default=None, ge=20, le=500)
+    carbs_g: float | None = Field(default=None, ge=0, le=1200)
+    fat_g: float | None = Field(default=None, ge=0, le=400)
+    fiber_g: float | None = Field(default=None, ge=0, le=150)
+    water_ml: int | None = Field(default=None, ge=500, le=12000)
+
+
+class MealEntryCreate(BaseModel):
+    """Log a meal, protein shake, water intake, or supplement."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    meal_type: MealType = "lunch"
+    name: str = Field(min_length=1, max_length=120)
+    calories_kcal: float = Field(default=0.0, ge=0.0, le=5000.0)
+    protein_g: float = Field(default=0.0, ge=0.0, le=300.0)
+    carbs_g: float = Field(default=0.0, ge=0.0, le=600.0)
+    fat_g: float = Field(default=0.0, ge=0.0, le=300.0)
+    fiber_g: float = Field(default=0.0, ge=0.0, le=100.0)
+    water_ml: int = Field(default=0, ge=0, le=5000)
+    micronutrients: str = Field(default="", max_length=200)
+
+
+class MealEntryOut(BaseModel):
+    """Persisted meal or nutrient entry."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    log_date: str
+    meal_type: MealType
+    name: str
+    calories_kcal: float
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    fiber_g: float
+    water_ml: int
+    micronutrients: str
+    created_at: str
+
+
+class MacroTotals(BaseModel):
+    """Aggregated daily nutrition totals."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    calories_kcal: float
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    fiber_g: float
+    water_ml: int
+
+
+class DailyNutritionOut(BaseModel):
+    """Complete daily diet summary, progress percentages, and meal entries."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    log_date: str
+    targets: NutritionTargetsOut
+    totals: MacroTotals
+    protein_pct: float
+    calories_pct: float
+    water_pct: float
+    protein_goal_hit: bool
+    hydration_goal_hit: bool
+    entries: list[MealEntryOut]
