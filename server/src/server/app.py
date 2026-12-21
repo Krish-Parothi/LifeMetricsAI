@@ -11,6 +11,8 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from server.config import Settings, get_settings
+from server.db import init_db
+from server.routers.splits import router as splits_router
 from server.schemas import (
     HealthResponse,
     PingRequest,
@@ -59,6 +61,7 @@ def _active_loop_name() -> str:
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build and configure the FastAPI application."""
     cfg = settings or get_settings()
+    init_db(cfg.db_path)
 
     app = FastAPI(
         title=cfg.app_name,
@@ -68,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if cfg.docs_enabled else None,
         lifespan=lifespan,
     )
+    app.state.settings = cfg
 
     app.add_middleware(ServerTimingMiddleware)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
@@ -114,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(api_v1)
+    app.include_router(splits_router)
     return app
 
 
