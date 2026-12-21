@@ -18,7 +18,6 @@ import {
   formatShortDay,
   getWeekStrip,
   shiftIsoDate,
-  todayIsoDate,
 } from "@/lib/dates";
 
 export type AppTab =
@@ -32,6 +31,7 @@ interface HeaderBarProps {
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
   selectedDate: string;
+  todayDate: string;
   onSelectDate: (isoDate: string) => void;
   totalPoints: number;
   gymStreak: number;
@@ -55,15 +55,16 @@ export function HeaderBar({
   activeTab,
   onSelectTab,
   selectedDate,
+  todayDate,
   onSelectDate,
   totalPoints,
   gymStreak,
   cleanStreak,
   latencyMs,
 }: HeaderBarProps) {
-  const weekDays = getWeekStrip(selectedDate);
-  const today = todayIsoDate();
-  const isToday = selectedDate === today;
+  const weekDays = selectedDate ? getWeekStrip(selectedDate) : [];
+  const today = todayDate;
+  const isToday = Boolean(selectedDate && today && selectedDate === today);
 
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#07090d]/85 backdrop-blur-xl">
@@ -151,22 +152,30 @@ export function HeaderBar({
               <button
                 type="button"
                 aria-label="Previous day"
-                onClick={() => onSelectDate(shiftIsoDate(selectedDate, -1))}
-                className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100"
+                disabled={!selectedDate}
+                onClick={() =>
+                  selectedDate && onSelectDate(shiftIsoDate(selectedDate, -1))
+                }
+                className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-40"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
               <div className="flex items-center gap-1.5 px-2.5 text-xs font-medium text-zinc-200">
                 <CalendarDays className="h-3.5 w-3.5 text-emerald-400" />
                 <span className="tabular-nums">
-                  {formatReadableDate(selectedDate)}
+                  {selectedDate
+                    ? formatReadableDate(selectedDate)
+                    : "Loading..."}
                 </span>
               </div>
               <button
                 type="button"
                 aria-label="Next day"
-                onClick={() => onSelectDate(shiftIsoDate(selectedDate, 1))}
-                className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100"
+                disabled={!selectedDate}
+                onClick={() =>
+                  selectedDate && onSelectDate(shiftIsoDate(selectedDate, 1))
+                }
+                className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-40"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
