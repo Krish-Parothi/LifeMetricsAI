@@ -119,3 +119,86 @@ class WeeklySplitUpdate(BaseModel):
     is_rest_day: bool | None = None
     warmup_plan: str | None = Field(default=None, max_length=300)
     notes: str | None = Field(default=None, max_length=500)
+
+
+GymStatus = Literal["planned", "attended", "rest", "missed"]
+ExerciseStatus = Literal["pending", "completed", "skipped"]
+
+
+class DailyExerciseOut(BaseModel):
+    """One exercise inside a daily workout log."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    log_date: str
+    position: int
+    name: str
+    muscle_tag: str
+    target_sets: int
+    completed_sets: int
+    target_reps: str
+    weight_kg: float
+    status: ExerciseStatus
+    notes: str
+
+
+class DailyExerciseCreate(BaseModel):
+    """Add an exercise to a specific day's workout."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=120)
+    muscle_tag: str = Field(default="", max_length=60)
+    target_sets: int = Field(default=3, ge=1, le=20)
+    target_reps: str = Field(default="8-12", min_length=1, max_length=32)
+    weight_kg: float = Field(default=0.0, ge=0.0, le=1000.0)
+    notes: str = Field(default="", max_length=300)
+
+
+class DailyExerciseUpdate(BaseModel):
+    """Update set completion, load, reps, status, or notes for a daily exercise."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    muscle_tag: str | None = Field(default=None, max_length=60)
+    target_sets: int | None = Field(default=None, ge=1, le=20)
+    completed_sets: int | None = Field(default=None, ge=0, le=20)
+    target_reps: str | None = Field(default=None, min_length=1, max_length=32)
+    weight_kg: float | None = Field(default=None, ge=0.0, le=1000.0)
+    status: ExerciseStatus | None = None
+    notes: str | None = Field(default=None, max_length=300)
+
+
+class DailyWorkoutOut(BaseModel):
+    """Complete workout log for a date including warm-up and exercise order."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    log_date: str
+    weekday: int
+    day_name: str
+    muscle_group: str
+    gym_status: GymStatus
+    warmup_done: bool
+    warmup_notes: str
+    workout_notes: str
+    exercises: list[DailyExerciseOut]
+    completed_sets_total: int
+    target_sets_total: int
+    completed_exercises: int
+    skipped_exercises: int
+
+
+class DailyWorkoutUpdate(BaseModel):
+    """Update day muscle focus, gym status, warm-up toggle, or apply a split preset."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    muscle_group: str | None = Field(default=None, min_length=1, max_length=100)
+    gym_status: GymStatus | None = None
+    warmup_done: bool | None = None
+    warmup_notes: str | None = Field(default=None, max_length=500)
+    workout_notes: str | None = Field(default=None, max_length=1000)
+    apply_split_weekday: int | None = Field(default=None, ge=0, le=6)
