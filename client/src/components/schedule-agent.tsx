@@ -86,9 +86,8 @@ export function ScheduleAgent() {
             </svg>
             <div className="relative flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="relative flex h-9 w-9 items-center justify-center rounded-full bg-[#eaf6e1] text-[#3a5211]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#eaf6e1] text-[#3a5211]">
                   <Bot className="h-4 w-4" />
-                  <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#432818] bg-[#78b82e]" />
                 </div>
                 <div>
                   <h2 className="text-sm font-bold leading-tight">
@@ -195,24 +194,32 @@ export function ScheduleAgent() {
       ) : null}
 
       {/* Floating Circle Bot Trigger */}
-      <button
-        type="button"
-        aria-label={open ? "Close Schedule Agent" : "Open Schedule Agent"}
-        onClick={() => setOpen((prev) => !prev)}
-        className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-[#432818] text-[#f9f5ef] shadow-xl shadow-[#2b1d14]/25 ring-1 ring-[#634029]/40 transition-all duration-200 hover:scale-105 hover:bg-[#2b1a10] active:scale-95"
-      >
-        {open ? (
-          <X className="h-5 w-5 transition-transform duration-200" />
-        ) : (
-          <Bot className="h-6 w-6 transition-transform duration-200 group-hover:rotate-6" />
-        )}
+      <div className="relative flex h-14 w-14 items-center justify-center">
         {!open ? (
-          <span className="absolute top-0.5 right-0.5 flex h-3.5 w-3.5 items-center justify-center">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#78b82e] opacity-60" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full border-2 border-[#432818] bg-[#78b82e]" />
-          </span>
+          <>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-[#b08968]/40 [animation-duration:2.2s]"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-1.5 rounded-full border border-[#c8a888]/60 animate-pulse"
+            />
+          </>
         ) : null}
-      </button>
+        <button
+          type="button"
+          aria-label={open ? "Close Schedule Agent" : "Open Schedule Agent"}
+          onClick={() => setOpen((prev) => !prev)}
+          className="group relative z-10 flex h-14 w-14 items-center justify-center rounded-full bg-[#432818] text-[#f9f5ef] shadow-xl shadow-[#2b1d14]/25 ring-1 ring-[#634029]/40 transition-all duration-200 hover:scale-105 hover:bg-[#2b1a10] active:scale-95"
+        >
+          {open ? (
+            <X className="h-5 w-5 transition-transform duration-200" />
+          ) : (
+            <Bot className="h-6 w-6 transition-transform duration-200 group-hover:rotate-6" />
+          )}
+        </button>
+      </div>
     </div>
   );
 }
