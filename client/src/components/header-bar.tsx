@@ -2,24 +2,17 @@
 
 import {
   Activity,
-  BarChart3,
   ChevronLeft,
   ChevronRight,
   Dumbbell,
   Flame,
   ShieldCheck,
-  Sparkles,
   Trophy,
   Utensils,
 } from "lucide-react";
 import { formatReadableDate, shiftIsoDate } from "@/lib/dates";
 
-export type AppTab =
-  | "today"
-  | "splits"
-  | "nutrition"
-  | "discipline"
-  | "analytics";
+export type AppTab = "today" | "splits" | "nutrition";
 
 interface HeaderBarProps {
   activeTab: AppTab;
@@ -41,8 +34,6 @@ const NAV_TABS: ReadonlyArray<{
   { id: "today", label: "Today", icon: Activity },
   { id: "splits", label: "Workout", icon: Dumbbell },
   { id: "nutrition", label: "Diet", icon: Utensils },
-  { id: "discipline", label: "Discipline", icon: Sparkles },
-  { id: "analytics", label: "Analytics", icon: BarChart3 },
 ];
 
 export function HeaderBar({

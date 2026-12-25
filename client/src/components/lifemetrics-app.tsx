@@ -1,9 +1,7 @@
 "use client";
 
-import { ArrowRight, RefreshCw, ServerCrash, Sparkles } from "lucide-react";
+import { RefreshCw, ServerCrash } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnalyticsPanel } from "@/components/analytics-panel";
-import { DisciplinePanel } from "@/components/discipline-panel";
 import { type AppTab, HeaderBar } from "@/components/header-bar";
 import { NutritionPanel } from "@/components/nutrition-panel";
 import { ScoreCard } from "@/components/score-card";
@@ -13,25 +11,21 @@ import {
   addDailyExercise,
   addMealEntry,
   addSplitExercise,
-  createPointRule,
   deleteDailyExercise,
   deleteHabitEvent,
   deleteMealEntry,
   deleteSplitExercise,
-  fetchAnalytics,
   fetchDashboard,
-  logHabitEvent,
   reorderDailyExercises,
   reorderSplitExercises,
   updateDailyExercise,
   updateDailyWorkout,
   updateNutritionTargets,
-  updatePointRule,
   updateSplitExercise,
   updateWeeklySplit,
 } from "@/lib/api";
 import { formatReadableDate, todayIsoDate } from "@/lib/dates";
-import type { AnalyticsSummary, DashboardSummary } from "@/lib/types";
+import type { DashboardSummary } from "@/lib/types";
 
 interface PointToast {
   id: number;
@@ -44,9 +38,7 @@ export function LifeMetricsApp() {
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [activeTab, setActiveTab] = useState<AppTab>("today");
   const [dashboard, setDashboard] = useState<DashboardSummary | null>(null);
-  const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(true);
-  const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
@@ -98,24 +90,6 @@ export function LifeMetricsApp() {
     [pushToast],
   );
 
-  const loadAnalytics = useCallback(
-    async (targetDate: string, signal?: AbortSignal) => {
-      setAnalyticsLoading(true);
-      try {
-        const res = await fetchAnalytics(targetDate, 14, signal);
-        setAnalytics(res.data);
-        setLatencyMs(res.roundTripMs);
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") {
-          return;
-        }
-      } finally {
-        setAnalyticsLoading(false);
-      }
-    },
-    [],
-  );
-
   useEffect(() => {
     const currentToday = todayIsoDate();
     setTodayDate(currentToday);
@@ -133,15 +107,6 @@ export function LifeMetricsApp() {
     return () => controller.abort();
   }, [selectedDate, loadDashboard]);
 
-  useEffect(() => {
-    if (activeTab !== "analytics" || !selectedDate) {
-      return;
-    }
-    const controller = new AbortController();
-    void loadAnalytics(selectedDate, controller.signal);
-    return () => controller.abort();
-  }, [activeTab, selectedDate, loadAnalytics]);
-
   async function mutate(
     action: () => Promise<unknown>,
     toastLabel?: string,
@@ -150,20 +115,12 @@ export function LifeMetricsApp() {
     try {
       await action();
       await loadDashboard(selectedDate, { toastLabel });
-      if (activeTab === "analytics") {
-        await loadAnalytics(selectedDate);
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed.");
     } finally {
       setBusy(false);
     }
   }
-
-  const quickHabits =
-    dashboard?.rules.filter(
-      (r) => r.active && r.category === "habit" && r.points > 0,
-    ) ?? [];
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -289,33 +246,6 @@ export function LifeMetricsApp() {
                     />
                   </div>
                 </div>
-
-                {/* Quiet Discipline & Rules Link Row */}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("discipline")}
-                  className="flex w-full items-center justify-between gap-3 rounded-2xl border border-zinc-800/80 bg-[#0e1219] px-5 py-3.5 text-left transition-colors hover:border-zinc-700 hover:bg-zinc-900/70"
-                >
-                  <div className="flex items-center gap-3">
-                    <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" />
-                    <div>
-                      <p className="text-sm font-medium text-zinc-100">
-                        Habits, Penalties &amp; Rules
-                      </p>
-                      <p className="font-mono text-xs text-zinc-400 tabular-nums">
-                        {dashboard.score.events.length} logged today ·{" "}
-                        {dashboard.score.habit_points > 0
-                          ? `+${dashboard.score.habit_points}`
-                          : dashboard.score.habit_points}{" "}
-                        pts · {quickHabits.length} active habits
-                      </p>
-                    </div>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-300">
-                    Open
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </button>
               </div>
             ) : null}
 
@@ -375,48 +305,6 @@ export function LifeMetricsApp() {
                     "Nutrition targets updated",
                   )
                 }
-              />
-            ) : null}
-
-            {activeTab === "discipline" ? (
-              <DisciplinePanel
-                rules={dashboard.rules}
-                events={dashboard.score.events}
-                onLogEvent={(payload) =>
-                  mutate(
-                    () => logHabitEvent(selectedDate, payload),
-                    "Discipline ledger updated",
-                  )
-                }
-                onDeleteEvent={(eventId) =>
-                  mutate(
-                    () => deleteHabitEvent(eventId),
-                    "Removed ledger entry",
-                  )
-                }
-                onCreateRule={(payload) =>
-                  mutate(
-                    () => createPointRule(payload),
-                    `Added rule: ${payload.title}`,
-                  )
-                }
-                onUpdateRule={(ruleId, payload) =>
-                  mutate(
-                    () => updatePointRule(ruleId, payload),
-                    "Updated scoring rule",
-                  )
-                }
-              />
-            ) : null}
-
-            {activeTab === "analytics" ? (
-              <AnalyticsPanel
-                analytics={analytics}
-                loading={analyticsLoading}
-                onSelectDate={(isoDate) => {
-                  setSelectedDate(isoDate);
-                  setActiveTab("today");
-                }}
               />
             ) : null}
           </>
