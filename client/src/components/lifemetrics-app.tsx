@@ -171,14 +171,14 @@ export function LifeMetricsApp() {
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
         {error ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-200">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[#e7b4ae] bg-[#fdf0ee] p-4 text-xs text-[#8a2319]">
             <div className="flex items-center gap-3">
-              <ServerCrash className="h-5 w-5 shrink-0 text-rose-400" />
+              <ServerCrash className="h-5 w-5 shrink-0 text-[#b42318]" />
               <div>
-                <p className="font-semibold">Backend Connection Issue</p>
-                <p className="text-rose-300/90">
+                <p className="font-bold">Backend Connection Issue</p>
+                <p className="opacity-85">
                   {error} Start server with{" "}
-                  <code className="rounded bg-black/40 px-1.5 py-0.5 font-mono">
+                  <code className="rounded-md bg-white/70 px-1.5 py-0.5 font-mono">
                     uv --directory server run uvicorn server.app:app --reload
                   </code>
                 </p>
@@ -187,7 +187,7 @@ export function LifeMetricsApp() {
             <button
               type="button"
               onClick={() => void loadDashboard(selectedDate)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500 px-3 py-1.5 font-semibold text-zinc-950 hover:bg-rose-400"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#b42318] px-4 py-1.5 font-semibold text-white hover:bg-[#912018]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Retry
@@ -197,10 +197,10 @@ export function LifeMetricsApp() {
 
         {loading && !dashboard ? (
           <div className="space-y-4">
-            <div className="h-44 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900/50" />
+            <div className="h-32 animate-pulse rounded-[28px] border border-[#dfd2c3] bg-[#efe6dc]/70" />
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <div className="h-96 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900/50" />
-              <div className="h-96 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900/50" />
+              <div className="h-80 animate-pulse rounded-[28px] border border-[#dfd2c3] bg-[#efe6dc]/70" />
+              <div className="h-80 animate-pulse rounded-[28px] border border-[#dfd2c3] bg-[#efe6dc]/70" />
             </div>
           </div>
         ) : dashboard ? (
@@ -224,6 +224,7 @@ export function LifeMetricsApp() {
                       key={dashboard.log_date}
                       workout={dashboard.workout}
                       splits={dashboard.splits}
+                      variant="compact"
                       onUpdateWorkout={(payload) =>
                         mutate(
                           () => updateDailyWorkout(selectedDate, payload),
@@ -274,6 +275,7 @@ export function LifeMetricsApp() {
                   <div className="lg:col-span-6">
                     <NutritionPanel
                       nutrition={dashboard.nutrition}
+                      variant="compact"
                       onAddMeal={(payload) =>
                         mutate(
                           () => addMealEntry(selectedDate, payload),
@@ -298,14 +300,14 @@ export function LifeMetricsApp() {
             {activeTab === "splits" ? (
               <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="inline-flex rounded-xl border border-zinc-800 bg-zinc-900/70 p-1">
+                  <div className="inline-flex rounded-full border border-[#dfd2c3] bg-[#fdfaf6] p-1">
                     <button
                       type="button"
                       onClick={() => setWorkoutView("daily")}
-                      className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                         workoutView === "daily"
-                          ? "bg-zinc-100 text-zinc-950"
-                          : "text-zinc-400 hover:text-zinc-100"
+                          ? "bg-[#432818] text-[#f9f5ef]"
+                          : "text-[#6d5748] hover:text-[#2b1d14]"
                       }`}
                     >
                       Daily Log
@@ -313,16 +315,16 @@ export function LifeMetricsApp() {
                     <button
                       type="button"
                       onClick={() => setWorkoutView("plan")}
-                      className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                         workoutView === "plan"
-                          ? "bg-zinc-100 text-zinc-950"
-                          : "text-zinc-400 hover:text-zinc-100"
+                          ? "bg-[#432818] text-[#f9f5ef]"
+                          : "text-[#6d5748] hover:text-[#2b1d14]"
                       }`}
                     >
                       Weekly Plan
                     </button>
                   </div>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-[#725d4e]">
                     {workoutView === "daily"
                       ? "Log your actual sets, reps, and weight for the day."
                       : "Set your suggested Monday–Sunday workout blueprint."}
@@ -336,6 +338,7 @@ export function LifeMetricsApp() {
                       workout={dashboard.workout}
                       splits={dashboard.splits}
                       defaultExpandSets={true}
+                      variant="full"
                       onUpdateWorkout={(payload) =>
                         mutate(
                           () => updateDailyWorkout(selectedDate, payload),
@@ -383,51 +386,51 @@ export function LifeMetricsApp() {
                     />
 
                     {/* Recent Daily Workout History */}
-                    <section className="rounded-2xl border border-zinc-800/80 bg-[#0e1219] p-5">
-                      <h3 className="mb-3 text-sm font-semibold text-zinc-100">
+                    <section className="rounded-[28px] border border-[#dfd2c3] bg-[#fdfaf6] p-6">
+                      <h3 className="mb-3 text-sm font-bold text-[#2b1d14]">
                         Recent Daily Logs
                       </h3>
                       {workoutHistory.length === 0 ? (
-                        <p className="text-xs text-zinc-500">
+                        <p className="text-xs text-[#7a6554]">
                           No workout logs recorded in the past 7 days yet.
                         </p>
                       ) : (
-                        <div className="space-y-1.5">
+                        <div className="space-y-2">
                           {workoutHistory.map((item) => (
                             <button
                               key={item.log_date}
                               type="button"
                               onClick={() => setSelectedDate(item.log_date)}
-                              className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors ${
+                              className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-left text-xs transition-colors ${
                                 item.log_date === selectedDate
-                                  ? "border-sky-500/40 bg-sky-500/10"
-                                  : "border-zinc-800/80 bg-zinc-900/40 hover:bg-zinc-900"
+                                  ? "border-[#432818] bg-[#efe6dc]"
+                                  : "border-[#e4d9cc] bg-white hover:bg-[#f9f5ef]"
                               }`}
                             >
-                              <div className="flex items-center gap-2.5">
-                                <span className="font-mono text-zinc-400 tabular-nums">
+                              <div className="flex items-center gap-3">
+                                <span className="font-mono text-[#725d4e] tabular-nums">
                                   {item.log_date}
                                 </span>
-                                <span className="font-medium text-zinc-100">
+                                <span className="font-bold text-[#2b1d14]">
                                   {item.muscle_group}
                                 </span>
                               </div>
                               <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
-                                <span className="text-zinc-400">
+                                <span className="text-[#6d5748]">
                                   {item.completed_sets_total}/
                                   {item.target_sets_total} sets
                                 </span>
-                                <span className="text-sky-300">
+                                <span className="font-semibold text-[#432818]">
                                   {Math.round(item.volume_kg)} kg vol
                                 </span>
                                 <span
-                                  className={`rounded-md px-1.5 py-0.5 font-sans text-[10px] font-medium capitalize ${
+                                  className={`rounded-full px-2.5 py-0.5 font-sans text-[10px] font-semibold capitalize ${
                                     item.gym_status === "attended" ||
                                     item.gym_status === "rest"
-                                      ? "bg-emerald-500/15 text-emerald-300"
+                                      ? "bg-[#eaf6e1] text-[#4d6b18]"
                                       : item.gym_status === "missed"
-                                        ? "bg-rose-500/15 text-rose-300"
-                                        : "bg-zinc-800 text-zinc-400"
+                                        ? "bg-[#fdf0ee] text-[#b42318]"
+                                        : "bg-[#efe6dc] text-[#6d5748]"
                                   }`}
                                 >
                                   {item.gym_status}
@@ -507,18 +510,18 @@ export function LifeMetricsApp() {
       {toasts.length > 0 ? (
         <div
           aria-live="polite"
-          className="pointer-events-none fixed right-4 bottom-4 z-50 flex flex-col gap-2"
+          className="pointer-events-none fixed right-5 bottom-5 z-50 flex flex-col gap-2"
         >
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs shadow-2xl backdrop-blur-md ${
+              className={`flex items-center gap-2.5 rounded-full px-4 py-2.5 text-xs shadow-xl ${
                 toast.delta >= 0
-                  ? "border-emerald-500/40 bg-emerald-950/90 text-emerald-100"
-                  : "border-rose-500/40 bg-rose-950/90 text-rose-100"
+                  ? "bg-[#432818] text-[#f9f5ef]"
+                  : "bg-[#b42318] text-white"
               }`}
             >
-              <span className="font-mono text-sm font-bold tabular-nums">
+              <span className="font-mono font-bold tabular-nums">
                 {toast.delta > 0 ? `+${toast.delta}` : toast.delta} pts
               </span>
               <span className="opacity-90">{toast.message}</span>
