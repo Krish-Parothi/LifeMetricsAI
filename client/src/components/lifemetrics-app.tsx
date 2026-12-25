@@ -12,10 +12,12 @@ import {
   addMealEntry,
   addSplitExercise,
   deleteDailyExercise,
+  deleteExerciseSet,
   deleteHabitEvent,
   deleteMealEntry,
   deleteSplitExercise,
   fetchDashboard,
+  fetchWorkoutHistory,
   reorderDailyExercises,
   reorderSplitExercises,
   updateDailyExercise,
@@ -23,9 +25,10 @@ import {
   updateNutritionTargets,
   updateSplitExercise,
   updateWeeklySplit,
+  upsertExerciseSet,
 } from "@/lib/api";
 import { formatReadableDate, todayIsoDate } from "@/lib/dates";
-import type { DashboardSummary } from "@/lib/types";
+import type { DashboardSummary, WorkoutHistoryItem } from "@/lib/types";
 
 interface PointToast {
   id: number;
@@ -37,7 +40,11 @@ export function LifeMetricsApp() {
   const [todayDate, setTodayDate] = useState<string>("");
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [activeTab, setActiveTab] = useState<AppTab>("today");
+  const [workoutView, setWorkoutView] = useState<"daily" | "plan">("daily");
   const [dashboard, setDashboard] = useState<DashboardSummary | null>(null);
+  const [workoutHistory, setWorkoutHistory] = useState<WorkoutHistoryItem[]>(
+    [],
+  );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +97,20 @@ export function LifeMetricsApp() {
     [pushToast],
   );
 
+  const loadWorkoutHistory = useCallback(
+    async (targetDate: string, signal?: AbortSignal) => {
+      try {
+        const res = await fetchWorkoutHistory(targetDate, 7, signal);
+        setWorkoutHistory(res.data);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     const currentToday = todayIsoDate();
     setTodayDate(currentToday);
@@ -107,6 +128,15 @@ export function LifeMetricsApp() {
     return () => controller.abort();
   }, [selectedDate, loadDashboard]);
 
+  useEffect(() => {
+    if (activeTab !== "splits" || !selectedDate) {
+      return;
+    }
+    const controller = new AbortController();
+    void loadWorkoutHistory(selectedDate, controller.signal);
+    return () => controller.abort();
+  }, [activeTab, selectedDate, loadWorkoutHistory]);
+
   async function mutate(
     action: () => Promise<unknown>,
     toastLabel?: string,
@@ -115,6 +145,9 @@ export function LifeMetricsApp() {
     try {
       await action();
       await loadDashboard(selectedDate, { toastLabel });
+      if (activeTab === "splits") {
+        await loadWorkoutHistory(selectedDate);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed.");
     } finally {
@@ -222,6 +255,19 @@ export function LifeMetricsApp() {
                           reorderDailyExercises(selectedDate, exerciseIds),
                         )
                       }
+                      onSaveSet={(exerciseId, setNumber, payload) =>
+                        mutate(
+                          () =>
+                            upsertExerciseSet(exerciseId, setNumber, payload),
+                          `Saved Set ${setNumber}`,
+                        )
+                      }
+                      onDeleteSet={(exerciseId, setNumber) =>
+                        mutate(
+                          () => deleteExerciseSet(exerciseId, setNumber),
+                          `Cleared Set ${setNumber}`,
+                        )
+                      }
                     />
                   </div>
 
@@ -250,41 +296,187 @@ export function LifeMetricsApp() {
             ) : null}
 
             {activeTab === "splits" ? (
-              <SplitPlanner
-                splits={dashboard.splits}
-                selectedDateLabel={formatReadableDate(selectedDate)}
-                onUpdateSplit={(weekday, payload) =>
-                  mutate(
-                    () => updateWeeklySplit(weekday, payload),
-                    "Weekly split updated",
-                  )
-                }
-                onAddSplitExercise={(weekday, payload) =>
-                  mutate(
-                    () => addSplitExercise(weekday, payload),
-                    "Template exercise added",
-                  )
-                }
-                onUpdateSplitExercise={(exerciseId, payload) =>
-                  mutate(() => updateSplitExercise(exerciseId, payload))
-                }
-                onDeleteSplitExercise={(exerciseId) =>
-                  mutate(() => deleteSplitExercise(exerciseId))
-                }
-                onReorderSplitExercises={(weekday, exerciseIds) =>
-                  mutate(() => reorderSplitExercises(weekday, exerciseIds))
-                }
-                onApplyToSelectedDate={async (weekday) => {
-                  await mutate(
-                    () =>
-                      updateDailyWorkout(selectedDate, {
-                        apply_split_weekday: weekday,
-                      }),
-                    "Loaded split onto today",
-                  );
-                  setActiveTab("today");
-                }}
-              />
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="inline-flex rounded-xl border border-zinc-800 bg-zinc-900/70 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setWorkoutView("daily")}
+                      className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                        workoutView === "daily"
+                          ? "bg-zinc-100 text-zinc-950"
+                          : "text-zinc-400 hover:text-zinc-100"
+                      }`}
+                    >
+                      Daily Log
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWorkoutView("plan")}
+                      className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                        workoutView === "plan"
+                          ? "bg-zinc-100 text-zinc-950"
+                          : "text-zinc-400 hover:text-zinc-100"
+                      }`}
+                    >
+                      Weekly Plan
+                    </button>
+                  </div>
+                  <p className="text-xs text-zinc-500">
+                    {workoutView === "daily"
+                      ? "Log your actual sets, reps, and weight for the day."
+                      : "Set your suggested Monday–Sunday workout blueprint."}
+                  </p>
+                </div>
+
+                {workoutView === "daily" ? (
+                  <div className="space-y-5">
+                    <WorkoutPanel
+                      key={`tab-${dashboard.log_date}`}
+                      workout={dashboard.workout}
+                      splits={dashboard.splits}
+                      defaultExpandSets={true}
+                      onUpdateWorkout={(payload) =>
+                        mutate(
+                          () => updateDailyWorkout(selectedDate, payload),
+                          "Workout updated",
+                        )
+                      }
+                      onUpdateExercise={(exerciseId, payload) =>
+                        mutate(
+                          () => updateDailyExercise(exerciseId, payload),
+                          payload.status === "skipped"
+                            ? "Skipped exercise"
+                            : "Set progress updated",
+                        )
+                      }
+                      onAddExercise={(payload) =>
+                        mutate(
+                          () => addDailyExercise(selectedDate, payload),
+                          "Exercise added",
+                        )
+                      }
+                      onDeleteExercise={(exerciseId) =>
+                        mutate(
+                          () => deleteDailyExercise(exerciseId),
+                          "Exercise removed",
+                        )
+                      }
+                      onReorderExercises={(exerciseIds) =>
+                        mutate(() =>
+                          reorderDailyExercises(selectedDate, exerciseIds),
+                        )
+                      }
+                      onSaveSet={(exerciseId, setNumber, payload) =>
+                        mutate(
+                          () =>
+                            upsertExerciseSet(exerciseId, setNumber, payload),
+                          `Saved Set ${setNumber}`,
+                        )
+                      }
+                      onDeleteSet={(exerciseId, setNumber) =>
+                        mutate(
+                          () => deleteExerciseSet(exerciseId, setNumber),
+                          `Cleared Set ${setNumber}`,
+                        )
+                      }
+                    />
+
+                    {/* Recent Daily Workout History */}
+                    <section className="rounded-2xl border border-zinc-800/80 bg-[#0e1219] p-5">
+                      <h3 className="mb-3 text-sm font-semibold text-zinc-100">
+                        Recent Daily Logs
+                      </h3>
+                      {workoutHistory.length === 0 ? (
+                        <p className="text-xs text-zinc-500">
+                          No workout logs recorded in the past 7 days yet.
+                        </p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {workoutHistory.map((item) => (
+                            <button
+                              key={item.log_date}
+                              type="button"
+                              onClick={() => setSelectedDate(item.log_date)}
+                              className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors ${
+                                item.log_date === selectedDate
+                                  ? "border-sky-500/40 bg-sky-500/10"
+                                  : "border-zinc-800/80 bg-zinc-900/40 hover:bg-zinc-900"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <span className="font-mono text-zinc-400 tabular-nums">
+                                  {item.log_date}
+                                </span>
+                                <span className="font-medium text-zinc-100">
+                                  {item.muscle_group}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
+                                <span className="text-zinc-400">
+                                  {item.completed_sets_total}/
+                                  {item.target_sets_total} sets
+                                </span>
+                                <span className="text-sky-300">
+                                  {Math.round(item.volume_kg)} kg vol
+                                </span>
+                                <span
+                                  className={`rounded-md px-1.5 py-0.5 font-sans text-[10px] font-medium capitalize ${
+                                    item.gym_status === "attended" ||
+                                    item.gym_status === "rest"
+                                      ? "bg-emerald-500/15 text-emerald-300"
+                                      : item.gym_status === "missed"
+                                        ? "bg-rose-500/15 text-rose-300"
+                                        : "bg-zinc-800 text-zinc-400"
+                                  }`}
+                                >
+                                  {item.gym_status}
+                                </span>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  </div>
+                ) : (
+                  <SplitPlanner
+                    splits={dashboard.splits}
+                    selectedDateLabel={formatReadableDate(selectedDate)}
+                    onUpdateSplit={(weekday, payload) =>
+                      mutate(
+                        () => updateWeeklySplit(weekday, payload),
+                        "Weekly split updated",
+                      )
+                    }
+                    onAddSplitExercise={(weekday, payload) =>
+                      mutate(
+                        () => addSplitExercise(weekday, payload),
+                        "Template exercise added",
+                      )
+                    }
+                    onUpdateSplitExercise={(exerciseId, payload) =>
+                      mutate(() => updateSplitExercise(exerciseId, payload))
+                    }
+                    onDeleteSplitExercise={(exerciseId) =>
+                      mutate(() => deleteSplitExercise(exerciseId))
+                    }
+                    onReorderSplitExercises={(weekday, exerciseIds) =>
+                      mutate(() => reorderSplitExercises(weekday, exerciseIds))
+                    }
+                    onApplyToSelectedDate={async (weekday) => {
+                      await mutate(
+                        () =>
+                          updateDailyWorkout(selectedDate, {
+                            apply_split_weekday: weekday,
+                          }),
+                        "Loaded split onto today",
+                      );
+                      setWorkoutView("daily");
+                    }}
+                  />
+                )}
+              </div>
             ) : null}
 
             {activeTab === "nutrition" ? (
