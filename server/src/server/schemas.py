@@ -125,6 +125,45 @@ GymStatus = Literal["planned", "attended", "rest", "missed"]
 ExerciseStatus = Literal["pending", "completed", "skipped"]
 
 
+class ExerciseSetLogOut(BaseModel):
+    """Actual reps and weight logged for one specific set."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    set_number: int
+    actual_reps: int
+    actual_weight_kg: float
+    completed: bool
+
+
+class ExerciseSetLogUpsert(BaseModel):
+    """Save actual reps and weight for a specific set."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    actual_reps: int = Field(ge=0, le=500)
+    actual_weight_kg: float = Field(default=0.0, ge=0.0, le=1000.0)
+    completed: bool = True
+
+
+class WorkoutHistoryItemOut(BaseModel):
+    """Compact summary of a logged workout day for daily tracking history."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    log_date: str
+    day_name: str
+    muscle_group: str
+    gym_status: GymStatus
+    warmup_done: bool
+    completed_exercises: int
+    total_exercises: int
+    completed_sets_total: int
+    target_sets_total: int
+    volume_kg: float
+
+
 class DailyExerciseOut(BaseModel):
     """One exercise inside a daily workout log."""
 
@@ -141,6 +180,7 @@ class DailyExerciseOut(BaseModel):
     weight_kg: float
     status: ExerciseStatus
     notes: str
+    set_logs: list[ExerciseSetLogOut] = Field(default_factory=list)
 
 
 class DailyExerciseCreate(BaseModel):

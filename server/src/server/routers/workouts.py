@@ -1,8 +1,10 @@
 import sqlite3
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import Path as ApiPath
 
 from server.db import ensure_daily_log, run_db, utc_now_iso
 from server.schemas import (
@@ -11,7 +13,10 @@ from server.schemas import (
     DailyExerciseUpdate,
     DailyWorkoutOut,
     DailyWorkoutUpdate,
+    ExerciseSetLogOut,
+    ExerciseSetLogUpsert,
     ReorderRequest,
+    WorkoutHistoryItemOut,
 )
 
 router = APIRouter(prefix="/api/v1/workouts", tags=["workouts"])
@@ -33,7 +38,40 @@ def _parse_date(log_date: str) -> date:
         ) from exc
 
 
-def _row_to_daily_exercise(row: sqlite3.Row) -> DailyExerciseOut:
+def _row_to_set_log(row: sqlite3.Row) -> ExerciseSetLogOut:
+    return ExerciseSetLogOut(
+        id=row["id"],
+        set_number=row["set_number"],
+        actual_reps=row["actual_reps"],
+        actual_weight_kg=row["actual_weight_kg"],
+        completed=bool(row["completed"]),
+    )
+
+
+def _fetch_sets_map(
+    conn: sqlite3.Connection, exercise_ids: list[int]
+) -> dict[int, list[ExerciseSetLogOut]]:
+    if not exercise_ids:
+        return {}
+    placeholders = ",".join("?" for _ in exercise_ids)
+    rows = conn.execute(
+        f"""
+        SELECT * FROM daily_exercise_sets
+        WHERE daily_exercise_id IN ({placeholders})
+        ORDER BY set_number ASC
+        """,
+        exercise_ids,
+    ).fetchall()
+    sets_map: dict[int, list[ExerciseSetLogOut]] = {ex_id: [] for ex_id in exercise_ids}
+    for row in rows:
+        sets_map[row["daily_exercise_id"]].append(_row_to_set_log(row))
+    return sets_map
+
+
+def _row_to_daily_exercise(
+    row: sqlite3.Row,
+    set_logs: list[ExerciseSetLogOut] | None = None,
+) -> DailyExerciseOut:
     return DailyExerciseOut(
         id=row["id"],
         log_date=row["log_date"],
@@ -46,6 +84,7 @@ def _row_to_daily_exercise(row: sqlite3.Row) -> DailyExerciseOut:
         weight_kg=row["weight_kg"],
         status=row["status"],
         notes=row["notes"],
+        set_logs=set_logs if set_logs is not None else [],
     )
 
 
@@ -62,7 +101,9 @@ def fetch_daily_workout(conn: sqlite3.Connection, log_date: str) -> DailyWorkout
         (log_date,),
     ).fetchall()
 
-    exercises = [_row_to_daily_exercise(row) for row in exercise_rows]
+    ex_ids = [row["id"] for row in exercise_rows]
+    sets_map = _fetch_sets_map(conn, ex_ids)
+    exercises = [_row_to_daily_exercise(row, sets_map.get(row["id"], [])) for row in exercise_rows]
     weekday = parsed.weekday()
     return DailyWorkoutOut(
         log_date=log_date,
@@ -91,6 +132,66 @@ def _compact_daily_positions(conn: sqlite3.Connection, log_date: str) -> None:
             "UPDATE daily_exercises SET position = ? WHERE id = ?",
             (position, row["id"]),
         )
+
+
+@router.get("/history/recent")
+async def get_recent_workout_history(
+    request: Request,
+    end_date: str | None = None,
+    days: Annotated[int, Query(ge=3, le=60)] = 7,
+) -> list[WorkoutHistoryItemOut]:
+    """Return recent daily workout logs including total volume from actual logged sets."""
+    target_end = _parse_date(end_date) if end_date else date.today()
+    start_date = target_end - timedelta(days=days - 1)
+
+    def _query(conn: sqlite3.Connection) -> list[WorkoutHistoryItemOut]:
+        log_rows = conn.execute(
+            """
+            SELECT * FROM daily_logs
+            WHERE log_date BETWEEN ? AND ?
+            ORDER BY log_date DESC
+            """,
+            (start_date.isoformat(), target_end.isoformat()),
+        ).fetchall()
+        results: list[WorkoutHistoryItemOut] = []
+        for row in log_rows:
+            log_date = row["log_date"]
+            parsed = date.fromisoformat(log_date)
+            ex_rows = conn.execute(
+                "SELECT id, status, target_sets, completed_sets FROM daily_exercises "
+                "WHERE log_date = ?",
+                (log_date,),
+            ).fetchall()
+            ex_ids = [ex["id"] for ex in ex_rows]
+            volume_kg = 0.0
+            if ex_ids:
+                placeholders = ",".join("?" for _ in ex_ids)
+                vol_row = conn.execute(
+                    f"""
+                    SELECT COALESCE(SUM(actual_reps * actual_weight_kg), 0) AS vol
+                    FROM daily_exercise_sets
+                    WHERE daily_exercise_id IN ({placeholders}) AND completed = 1
+                    """,
+                    ex_ids,
+                ).fetchone()
+                volume_kg = round(float(vol_row["vol"]), 1) if vol_row else 0.0
+            results.append(
+                WorkoutHistoryItemOut(
+                    log_date=log_date,
+                    day_name=_DAY_NAMES[parsed.weekday()],
+                    muscle_group=row["muscle_group"],
+                    gym_status=row["gym_status"],
+                    warmup_done=bool(row["warmup_done"]),
+                    completed_exercises=sum(1 for ex in ex_rows if ex["status"] == "completed"),
+                    total_exercises=len(ex_rows),
+                    completed_sets_total=sum(ex["completed_sets"] for ex in ex_rows),
+                    target_sets_total=sum(ex["target_sets"] for ex in ex_rows),
+                    volume_kg=volume_kg,
+                )
+            )
+        return results
+
+    return await run_db(_db_path(request), _query)
 
 
 @router.get("/{log_date}")
@@ -298,9 +399,110 @@ async def update_daily_exercise(
             (exercise_id,),
         ).fetchone()
         assert updated is not None
-        return _row_to_daily_exercise(updated)
+        sets_map = _fetch_sets_map(conn, [exercise_id])
+        return _row_to_daily_exercise(updated, sets_map.get(exercise_id, []))
 
     return await run_db(_db_path(request), _update)
+
+
+def _sync_exercise_from_sets(conn: sqlite3.Connection, exercise_id: int) -> DailyExerciseOut:
+    current = conn.execute(
+        "SELECT * FROM daily_exercises WHERE id = ?",
+        (exercise_id,),
+    ).fetchone()
+    assert current is not None
+    done_count = conn.execute(
+        "SELECT COUNT(*) FROM daily_exercise_sets WHERE daily_exercise_id = ? AND completed = 1",
+        (exercise_id,),
+    ).fetchone()[0]
+    new_status = current["status"]
+    if done_count >= current["target_sets"]:
+        new_status = "completed"
+    elif new_status != "skipped":
+        new_status = "pending"
+
+    conn.execute(
+        "UPDATE daily_exercises SET completed_sets = ?, status = ? WHERE id = ?",
+        (done_count, new_status, exercise_id),
+    )
+    conn.execute(
+        "UPDATE daily_logs SET updated_at = ? WHERE log_date = ?",
+        (utc_now_iso(), current["log_date"]),
+    )
+    updated = conn.execute(
+        "SELECT * FROM daily_exercises WHERE id = ?",
+        (exercise_id,),
+    ).fetchone()
+    assert updated is not None
+    sets_map = _fetch_sets_map(conn, [exercise_id])
+    return _row_to_daily_exercise(updated, sets_map.get(exercise_id, []))
+
+
+@router.put("/exercises/{exercise_id}/sets/{set_number}")
+async def upsert_exercise_set(
+    request: Request,
+    exercise_id: int,
+    set_number: Annotated[int, ApiPath(ge=1, le=30)],
+    body: ExerciseSetLogUpsert,
+) -> DailyExerciseOut:
+    """Log or update actual reps and weight performed for a specific set."""
+
+    def _upsert(conn: sqlite3.Connection) -> DailyExerciseOut:
+        exists = conn.execute(
+            "SELECT 1 FROM daily_exercises WHERE id = ?",
+            (exercise_id,),
+        ).fetchone()
+        if exists is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Daily exercise not found"
+            )
+        conn.execute(
+            """
+            INSERT INTO daily_exercise_sets (
+                daily_exercise_id, set_number, actual_reps, actual_weight_kg, completed
+            ) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(daily_exercise_id, set_number) DO UPDATE SET
+                actual_reps = excluded.actual_reps,
+                actual_weight_kg = excluded.actual_weight_kg,
+                completed = excluded.completed
+            """,
+            (
+                exercise_id,
+                set_number,
+                body.actual_reps,
+                body.actual_weight_kg,
+                int(body.completed),
+            ),
+        )
+        return _sync_exercise_from_sets(conn, exercise_id)
+
+    return await run_db(_db_path(request), _upsert)
+
+
+@router.delete("/exercises/{exercise_id}/sets/{set_number}")
+async def delete_exercise_set(
+    request: Request,
+    exercise_id: int,
+    set_number: Annotated[int, ApiPath(ge=1, le=30)],
+) -> DailyExerciseOut:
+    """Remove a logged set entry and recompute exercise completion."""
+
+    def _delete(conn: sqlite3.Connection) -> DailyExerciseOut:
+        exists = conn.execute(
+            "SELECT 1 FROM daily_exercises WHERE id = ?",
+            (exercise_id,),
+        ).fetchone()
+        if exists is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Daily exercise not found"
+            )
+        conn.execute(
+            "DELETE FROM daily_exercise_sets WHERE daily_exercise_id = ? AND set_number = ?",
+            (exercise_id, set_number),
+        )
+        return _sync_exercise_from_sets(conn, exercise_id)
+
+    return await run_db(_db_path(request), _delete)
 
 
 @router.delete("/exercises/{exercise_id}")

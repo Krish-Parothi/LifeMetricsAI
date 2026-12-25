@@ -87,3 +87,44 @@ def test_add_reorder_skip_and_delete_daily_exercise(tmp_path: Path) -> None:
         deleted = client.delete(f"/api/v1/workouts/exercises/{last['id']}")
         assert deleted.status_code == 200
         assert deleted.json()["skipped_exercises"] == 0
+
+
+def test_per_set_actual_reps_weight_and_history_volume(tmp_path: Path) -> None:
+    with _client(tmp_path) as client:
+        day = client.get("/api/v1/workouts/2026-12-21").json()
+        first = day["exercises"][0]
+        # Reduce target_sets to 2 so logging 2 actual sets completes it
+        client.patch(f"/api/v1/workouts/exercises/{first['id']}", json={"target_sets": 2})
+
+        s1 = client.put(
+            f"/api/v1/workouts/exercises/{first['id']}/sets/1",
+            json={"actual_reps": 10, "actual_weight_kg": 60.0, "completed": True},
+        )
+        assert s1.status_code == 200
+        assert s1.json()["completed_sets"] == 1
+        assert s1.json()["status"] == "pending"
+        assert s1.json()["set_logs"][0]["actual_reps"] == 10
+        assert s1.json()["set_logs"][0]["actual_weight_kg"] == 60.0
+
+        s2 = client.put(
+            f"/api/v1/workouts/exercises/{first['id']}/sets/2",
+            json={"actual_reps": 8, "actual_weight_kg": 65.0, "completed": True},
+        )
+        assert s2.status_code == 200
+        assert s2.json()["completed_sets"] == 2
+        assert s2.json()["status"] == "completed"
+        assert len(s2.json()["set_logs"]) == 2
+
+        history = client.get("/api/v1/workouts/history/recent?end_date=2026-12-21&days=7")
+        assert history.status_code == 200
+        items = history.json()
+        assert len(items) == 1
+        # Volume = 10*60 + 8*65 = 600 + 520 = 1120 kg
+        assert items[0]["volume_kg"] == 1120.0
+        assert items[0]["completed_exercises"] == 1
+
+        # Deleting set 2 reverts completion back to pending
+        after_del = client.delete(f"/api/v1/workouts/exercises/{first['id']}/sets/2")
+        assert after_del.status_code == 200
+        assert after_del.json()["completed_sets"] == 1
+        assert after_del.json()["status"] == "pending"

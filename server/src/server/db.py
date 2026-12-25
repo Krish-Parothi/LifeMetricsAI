@@ -59,6 +59,19 @@ CREATE TABLE IF NOT EXISTS daily_exercises (
 CREATE INDEX IF NOT EXISTS idx_daily_exercises_date
     ON daily_exercises(log_date, position);
 
+CREATE TABLE IF NOT EXISTS daily_exercise_sets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    daily_exercise_id INTEGER NOT NULL REFERENCES daily_exercises(id) ON DELETE CASCADE,
+    set_number INTEGER NOT NULL CHECK (set_number >= 1 AND set_number <= 30),
+    actual_reps INTEGER NOT NULL DEFAULT 0 CHECK (actual_reps >= 0 AND actual_reps <= 500),
+    actual_weight_kg REAL NOT NULL DEFAULT 0 CHECK (actual_weight_kg >= 0),
+    completed INTEGER NOT NULL DEFAULT 1,
+    UNIQUE(daily_exercise_id, set_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_daily_exercise_sets_ex
+    ON daily_exercise_sets(daily_exercise_id, set_number);
+
 CREATE TABLE IF NOT EXISTS nutrition_targets (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     calories_kcal INTEGER NOT NULL DEFAULT 2400,
