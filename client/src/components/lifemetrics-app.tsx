@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, ServerCrash, Sparkles } from "lucide-react";
+import { ArrowRight, RefreshCw, ServerCrash, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnalyticsPanel } from "@/components/analytics-panel";
 import { DisciplinePanel } from "@/components/discipline-panel";
@@ -179,7 +179,7 @@ export function LifeMetricsApp() {
         latencyMs={latencyMs}
       />
 
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
         {error ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-200">
             <div className="flex items-center gap-3">
@@ -189,7 +189,7 @@ export function LifeMetricsApp() {
                 <p className="text-rose-300/90">
                   {error} Start server with{" "}
                   <code className="rounded bg-black/40 px-1.5 py-0.5 font-mono">
-                    uv --directory server run server-dev
+                    uv --directory server run uvicorn server.app:app --reload
                   </code>
                 </p>
               </div>
@@ -228,45 +228,8 @@ export function LifeMetricsApp() {
                   }
                 />
 
-                {/* Quick Habit & Relapse Shortcut Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-800/90 bg-[#0e1219] px-4 py-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-                      <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-                      Quick Habits:
-                    </span>
-                    {quickHabits.slice(0, 5).map((rule) => (
-                      <button
-                        key={rule.id}
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          void mutate(
-                            () =>
-                              logHabitEvent(selectedDate, { rule_id: rule.id }),
-                            rule.title,
-                          )
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/80 px-2.5 py-1 text-xs text-zinc-200 transition-colors hover:border-emerald-500/40 hover:bg-emerald-500/10 disabled:opacity-50"
-                      >
-                        <span>{rule.title}</span>
-                        <span className="font-mono text-[11px] text-emerald-400">
-                          +{rule.points}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("discipline")}
-                    className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-500/20"
-                  >
-                    Penalties &amp; Rules (-5 / -50 / -1000)
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-                  <div className="xl:col-span-6">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                  <div className="lg:col-span-6">
                     <WorkoutPanel
                       key={dashboard.log_date}
                       workout={dashboard.workout}
@@ -305,7 +268,7 @@ export function LifeMetricsApp() {
                     />
                   </div>
 
-                  <div className="xl:col-span-6">
+                  <div className="lg:col-span-6">
                     <NutritionPanel
                       nutrition={dashboard.nutrition}
                       onAddMeal={(payload) =>
@@ -326,6 +289,33 @@ export function LifeMetricsApp() {
                     />
                   </div>
                 </div>
+
+                {/* Quiet Discipline & Rules Link Row */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("discipline")}
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl border border-zinc-800/80 bg-[#0e1219] px-5 py-3.5 text-left transition-colors hover:border-zinc-700 hover:bg-zinc-900/70"
+                >
+                  <div className="flex items-center gap-3">
+                    <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" />
+                    <div>
+                      <p className="text-sm font-medium text-zinc-100">
+                        Habits, Penalties &amp; Rules
+                      </p>
+                      <p className="font-mono text-xs text-zinc-400 tabular-nums">
+                        {dashboard.score.events.length} logged today ·{" "}
+                        {dashboard.score.habit_points > 0
+                          ? `+${dashboard.score.habit_points}`
+                          : dashboard.score.habit_points}{" "}
+                        pts · {quickHabits.length} active habits
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-300">
+                    Open
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </button>
               </div>
             ) : null}
 
