@@ -1,11 +1,12 @@
 import sqlite3
+from datetime import date
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi import Path as ApiPath
 
-from server.db import run_db
+from server.db import run_db, utc_now_iso
 from server.schemas import (
     ReorderRequest,
     SplitExerciseCreate,
@@ -75,6 +76,143 @@ def _compact_positions(conn: sqlite3.Connection, weekday: int) -> None:
         )
 
 
+def _sync_split_to_active_logs(
+    conn: sqlite3.Connection,
+    weekday: int,
+    *,
+    renamed_from: tuple[str, str] | None = None,
+) -> None:
+    """Propagate weekly split edits to today's and future matching daily logs.
+
+    Past dates are untouched to preserve workout history, and already-logged
+    set progress on matching exercises is preserved.
+    """
+    split = conn.execute(
+        "SELECT * FROM weekly_splits WHERE weekday = ?",
+        (weekday,),
+    ).fetchone()
+    if split is None:
+        return
+
+    today_iso = date.today().isoformat()
+    log_rows = conn.execute(
+        "SELECT * FROM daily_logs WHERE log_date >= ?",
+        (today_iso,),
+    ).fetchall()
+    matching_logs = [
+        row for row in log_rows if date.fromisoformat(row["log_date"]).weekday() == weekday
+    ]
+    if not matching_logs:
+        return
+
+    templates = conn.execute(
+        """
+        SELECT * FROM split_exercises
+        WHERE weekday = ?
+        ORDER BY position ASC, id ASC
+        """,
+        (weekday,),
+    ).fetchall()
+    template_names = {t["name"].strip().lower() for t in templates}
+
+    for log in matching_logs:
+        log_date = log["log_date"]
+        new_gym_status = log["gym_status"]
+        if new_gym_status in ("planned", "rest"):
+            new_gym_status = "rest" if split["is_rest_day"] else "planned"
+
+        conn.execute(
+            """
+            UPDATE daily_logs
+            SET muscle_group = ?, warmup_notes = ?, gym_status = ?, updated_at = ?
+            WHERE log_date = ?
+            """,
+            (
+                split["muscle_group"],
+                split["warmup_plan"],
+                new_gym_status,
+                utc_now_iso(),
+                log_date,
+            ),
+        )
+
+        # Rename in-place first so existing set_logs remain attached.
+        if renamed_from is not None:
+            old_name, new_name = renamed_from
+            if old_name.lower() != new_name.lower():
+                conn.execute(
+                    """
+                    UPDATE daily_exercises
+                    SET name = ?
+                    WHERE log_date = ? AND LOWER(TRIM(name)) = LOWER(TRIM(?))
+                    """,
+                    (new_name, log_date, old_name),
+                )
+
+        existing_rows = conn.execute(
+            "SELECT * FROM daily_exercises WHERE log_date = ? ORDER BY position ASC, id ASC",
+            (log_date,),
+        ).fetchall()
+        existing_by_name = {row["name"].strip().lower(): row for row in existing_rows}
+
+        for template in templates:
+            key = template["name"].strip().lower()
+            existing = existing_by_name.get(key)
+            if existing is not None:
+                status_val = existing["status"]
+                if status_val != "skipped":
+                    status_val = (
+                        "completed"
+                        if existing["completed_sets"] >= template["target_sets"]
+                        else "pending"
+                    )
+                conn.execute(
+                    """
+                    UPDATE daily_exercises
+                    SET position = ?, muscle_tag = ?, target_sets = ?,
+                        target_reps = ?, weight_kg = ?, status = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        template["position"],
+                        template["muscle_tag"],
+                        template["target_sets"],
+                        template["target_reps"],
+                        template["target_weight_kg"],
+                        status_val,
+                        existing["id"],
+                    ),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO daily_exercises (
+                        log_date, position, name, muscle_tag, target_sets, completed_sets,
+                        target_reps, weight_kg, status, notes
+                    ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, 'pending', '')
+                    """,
+                    (
+                        log_date,
+                        template["position"],
+                        template["name"],
+                        template["muscle_tag"],
+                        template["target_sets"],
+                        template["target_reps"],
+                        template["target_weight_kg"],
+                    ),
+                )
+
+        # Remove exercises deleted from the plan only if no sets were logged yet.
+        for row in existing_rows:
+            if row["name"].strip().lower() not in template_names and row["completed_sets"] == 0:
+                has_sets = conn.execute(
+                    "SELECT 1 FROM daily_exercise_sets WHERE daily_exercise_id = ? LIMIT 1",
+                    (row["id"],),
+                ).fetchone()
+                if has_sets is None:
+                    conn.execute("DELETE FROM daily_exercises WHERE id = ?", (row["id"],))
+
+
 @router.get("")
 async def list_weekly_splits(request: Request) -> list[WeeklySplitOut]:
     """Return the full Monday-Sunday workout split with ordered template exercises."""
@@ -133,6 +271,7 @@ async def update_weekly_split(
                 weekday,
             ),
         )
+        _sync_split_to_active_logs(conn, weekday)
         return _fetch_split_day(conn, weekday)
 
     return await run_db(_db_path(request), _update)
@@ -167,6 +306,7 @@ async def add_split_exercise(
                 body.target_weight_kg,
             ),
         )
+        _sync_split_to_active_logs(conn, weekday)
         return _fetch_split_day(conn, weekday)
 
     return await run_db(_db_path(request), _insert)
@@ -214,6 +354,11 @@ async def update_split_exercise(
             (exercise_id,),
         ).fetchone()
         assert updated is not None
+        _sync_split_to_active_logs(
+            conn,
+            current["weekday"],
+            renamed_from=(current["name"], updated["name"]),
+        )
         return _row_to_exercise(updated)
 
     return await run_db(_db_path(request), _update)
@@ -236,6 +381,7 @@ async def delete_split_exercise(request: Request, exercise_id: int) -> WeeklySpl
         weekday = current["weekday"]
         conn.execute("DELETE FROM split_exercises WHERE id = ?", (exercise_id,))
         _compact_positions(conn, weekday)
+        _sync_split_to_active_logs(conn, weekday)
         return _fetch_split_day(conn, weekday)
 
     return await run_db(_db_path(request), _delete)
@@ -266,6 +412,7 @@ async def reorder_split_exercises(
                 "UPDATE split_exercises SET position = ? WHERE id = ?",
                 (position, exercise_id),
             )
+        _sync_split_to_active_logs(conn, weekday)
         return _fetch_split_day(conn, weekday)
 
     return await run_db(_db_path(request), _reorder)
