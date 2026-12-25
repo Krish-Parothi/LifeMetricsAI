@@ -5,11 +5,10 @@ import {
   ChevronDown,
   ChevronUp,
   Droplets,
-  Flame,
+  Leaf,
   Plus,
   Settings2,
   Trash2,
-  Utensils,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { DailyNutrition, MealType, NutritionTargets } from "@/lib/types";
@@ -29,10 +28,12 @@ interface NutritionPanelProps {
   }) => Promise<void>;
   onDeleteMeal: (mealId: number) => Promise<void>;
   onUpdateTargets: (payload: Partial<NutritionTargets>) => Promise<void>;
+  variant?: "full" | "compact";
 }
 
 const MEAL_PRESETS: ReadonlyArray<{
   label: string;
+  solid?: boolean;
   meal_type: MealType;
   name: string;
   calories_kcal: number;
@@ -44,7 +45,8 @@ const MEAL_PRESETS: ReadonlyArray<{
   micronutrients: string;
 }> = [
   {
-    label: "Whey Shake (30g P)",
+    label: "Whey Shake · 30g P",
+    solid: true,
     meal_type: "shake",
     name: "Whey Isolate Shake",
     calories_kcal: 140,
@@ -56,7 +58,7 @@ const MEAL_PRESETS: ReadonlyArray<{
     micronutrients: "BCAAs",
   },
   {
-    label: "Chicken 200g & Rice (48g P)",
+    label: "Chicken & Rice · 48g P",
     meal_type: "lunch",
     name: "Grilled Chicken Breast & Basmati Rice",
     calories_kcal: 520,
@@ -68,7 +70,8 @@ const MEAL_PRESETS: ReadonlyArray<{
     micronutrients: "B6, Niacin, Potassium",
   },
   {
-    label: "4 Eggs + Oats (34g P)",
+    label: "4 Eggs + Oats · 34g P",
+    solid: true,
     meal_type: "breakfast",
     name: "4 Whole Eggs + Rolled Oats",
     calories_kcal: 490,
@@ -80,7 +83,7 @@ const MEAL_PRESETS: ReadonlyArray<{
     micronutrients: "Choline, Vitamin D, Iron",
   },
   {
-    label: "Paneer / Tofu Bowl (32g P)",
+    label: "Paneer Bowl · 32g P",
     meal_type: "dinner",
     name: "High-Protein Paneer & Veggies Bowl",
     calories_kcal: 480,
@@ -104,7 +107,8 @@ const MEAL_PRESETS: ReadonlyArray<{
     micronutrients: "Electrolytes",
   },
   {
-    label: "Creatine 5g + Multi",
+    label: "Creatine + Multi",
+    solid: true,
     meal_type: "supplement",
     name: "Creatine Monohydrate 5g + Multivitamin",
     calories_kcal: 0,
@@ -117,35 +121,59 @@ const MEAL_PRESETS: ReadonlyArray<{
   },
 ];
 
-function MacroBar({
+function MacroTile({
   label,
-  current,
+  value,
   target,
   unit,
-  colorClass,
+  tone = "outline",
 }: {
   label: string;
-  current: number;
+  value: number;
   target: number;
   unit: string;
-  colorClass: string;
+  tone?: "espresso" | "olive" | "outline";
 }) {
-  const pct = target > 0 ? Math.min(100, (current / target) * 100) : 0;
+  const pct = target > 0 ? Math.min(100, (value / target) * 100) : 0;
+  const styles =
+    tone === "espresso"
+      ? "bg-[#432818] text-[#f9f5ef] border-transparent shadow-sm"
+      : tone === "olive"
+        ? "bg-[#4d6b18] text-white border-transparent shadow-sm"
+        : "bg-[#fdfaf6]/70 text-[#2b1d14] border-[#cbb9a4]";
+  const subText =
+    tone === "espresso"
+      ? "text-[#d9cab8]"
+      : tone === "olive"
+        ? "text-[#dcecc9]"
+        : "text-[#7a6554]";
+  const track =
+    tone === "espresso"
+      ? "bg-white/15"
+      : tone === "olive"
+        ? "bg-white/20"
+        : "bg-[#dfd2c3]";
+  const fill =
+    tone === "espresso"
+      ? "bg-[#e9dccb]"
+      : tone === "olive"
+        ? "bg-white"
+        : "bg-[#4d6b18]";
+
   return (
-    <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-3">
-      <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-zinc-300">{label}</span>
-        <span className="font-mono tabular-nums text-zinc-200">
-          {Math.round(current)}
-          <span className="text-zinc-500">
-            /{Math.round(target)}
-            {unit}
-          </span>
-        </span>
-      </div>
-      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-zinc-800">
+    <div className={`rounded-[22px] border p-4 ${styles}`}>
+      <p className={`text-[11px] font-medium ${subText}`}>{label}</p>
+      <p className="mt-1 font-mono text-2xl font-bold tabular-nums leading-tight">
+        {Math.round(value)}
+        <span className={`ml-0.5 text-xs font-normal ${subText}`}>{unit}</span>
+      </p>
+      <p className={`mt-0.5 font-mono text-[10px] tabular-nums ${subText}`}>
+        of {Math.round(target)}
+        {unit}
+      </p>
+      <div className={`mt-2.5 h-1.5 overflow-hidden rounded-full ${track}`}>
         <div
-          className={`h-full rounded-full transition-all duration-300 ${colorClass}`}
+          className={`h-full rounded-full transition-all duration-500 ${fill}`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -158,6 +186,7 @@ export function NutritionPanel({
   onAddMeal,
   onDeleteMeal,
   onUpdateTargets,
+  variant = "full",
 }: NutritionPanelProps) {
   const [showTargets, setShowTargets] = useState(false);
   const [showMoreMacros, setShowMoreMacros] = useState(false);
@@ -201,6 +230,7 @@ export function NutritionPanel({
       });
       setName("");
       setMicros("");
+      setShowCustomForm(false);
     } finally {
       setSubmitting(false);
     }
@@ -212,52 +242,225 @@ export function NutritionPanel({
     setShowTargets(false);
   }
 
+  const remainingProtein = Math.max(
+    0,
+    Math.round(nutrition.targets.protein_g - nutrition.totals.protein_g),
+  );
+
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-zinc-800/90 bg-[#0e1219] p-5 shadow-xl shadow-black/30">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-violet-500/12 px-2.5 py-1 text-xs font-medium text-violet-300">
-              <Utensils className="h-3.5 w-3.5" />
-              Diet &amp; Nutrients
-            </span>
-            {nutrition.protein_goal_hit ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-                <CheckCircle2 className="h-3 w-3" />
-                Protein Target Hit (+20 pts)
+    <div className="space-y-5">
+      {/* Editorial Hero Nutrition Card (inspired by Images 1 & 3) */}
+      <section className="relative overflow-hidden rounded-[28px] border border-[#d6e0ca] bg-gradient-to-br from-[#f2e9de] via-[#f5f3ea] to-[#eaf6e1] p-6">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 600 280"
+          fill="none"
+          className="pointer-events-none absolute right-0 bottom-0 h-full w-auto opacity-30"
+        >
+          <path
+            d="M120 260 C 200 20, 310 310, 420 90 C 480 -20, 540 160, 620 40"
+            stroke="#432818"
+            strokeWidth="1.2"
+          />
+        </svg>
+
+        <div
+          className={`relative grid grid-cols-1 gap-6 ${
+            variant === "full" ? "lg:grid-cols-12 lg:items-center" : ""
+          }`}
+        >
+          {/* Left Editorial Copy & Pills */}
+          <div
+            className={
+              variant === "full" ? "space-y-4 lg:col-span-6" : "space-y-4"
+            }
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c3d3b1] bg-white/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-[#4d6b18]">
+                <Leaf className="h-3 w-3" />
+                Nutrition Made Simple
               </span>
-            ) : null}
-            {nutrition.hydration_goal_hit ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-300">
-                <Droplets className="h-3 w-3" />
-                Hydrated (+10 pts)
-              </span>
-            ) : null}
+              {nutrition.protein_goal_hit ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#4d6b18] px-2.5 py-1 text-[11px] font-semibold text-white">
+                  <CheckCircle2 className="h-3 w-3" />
+                  Protein Hit
+                </span>
+              ) : null}
+              {nutrition.hydration_goal_hit ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#432818] px-2.5 py-1 text-[11px] font-semibold text-[#f9f5ef]">
+                  <Droplets className="h-3 w-3" />
+                  Hydrated
+                </span>
+              ) : null}
+            </div>
+
+            <div>
+              <h2
+                className={`${
+                  variant === "full" ? "text-3xl sm:text-4xl" : "text-2xl"
+                } font-bold tracking-tight text-[#2b1d14]`}
+              >
+                Fuel{" "}
+                <span className="text-[#4d6b18]">
+                  {variant === "full" ? "Every Day" : "Today"}
+                </span>
+              </h2>
+              <p className="mt-1.5 max-w-md text-xs leading-5 text-[#6d5748] sm:text-sm">
+                {remainingProtein > 0
+                  ? `${remainingProtein}g protein left to hit today's goal. Tap any fuel pill below to log instantly.`
+                  : "You hit today's daily protein goal. Keep hydrating and hit your fiber target."}
+              </p>
+            </div>
+
+            {/* Action Pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowCustomForm((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#4d6b18] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#3a5211]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {showCustomForm ? "Hide Form" : "Log Custom Meal"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowTargets((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#c9b9a6] bg-[#fdfaf6]/80 px-4 py-2 text-xs font-semibold text-[#432818] transition-colors hover:bg-white"
+              >
+                <Settings2 className="h-3.5 w-3.5" />
+                Daily Targets
+              </button>
+            </div>
+
+            {/* Quick-Add Fuel Pills (alternating solid & outlined like Image 1) */}
+            <div className="flex flex-wrap gap-2 pt-1">
+              {MEAL_PRESETS.slice(0, variant === "full" ? 6 : 4).map(
+                (preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() =>
+                      void onAddMeal({
+                        meal_type: preset.meal_type,
+                        name: preset.name,
+                        calories_kcal: preset.calories_kcal,
+                        protein_g: preset.protein_g,
+                        carbs_g: preset.carbs_g,
+                        fat_g: preset.fat_g,
+                        fiber_g: preset.fiber_g,
+                        water_ml: preset.water_ml,
+                        micronutrients: preset.micronutrients,
+                      })
+                    }
+                    className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-medium transition-transform hover:-translate-y-0.5 ${
+                      preset.solid
+                        ? "bg-[#432818] text-[#f9f5ef] hover:bg-[#2b1a10]"
+                        : "border border-[#cbb9a4] bg-[#fdfaf6]/75 text-[#432818] hover:bg-white"
+                    }`}
+                  >
+                    <Plus className="h-3 w-3 opacity-80" />
+                    {preset.label}
+                  </button>
+                ),
+              )}
+            </div>
           </div>
-          <p className="mt-1 font-mono text-xs text-zinc-400 tabular-nums">
-            {nutrition.totals.protein_g}g / {nutrition.targets.protein_g}g
-            protein ({nutrition.protein_pct}%) ·{" "}
-            {nutrition.totals.calories_kcal} / {nutrition.targets.calories_kcal}{" "}
-            kcal
-          </p>
+
+          {/* Right Floating Macro Tiles (Image 1 aesthetic) */}
+          <div
+            className={`grid grid-cols-2 gap-3 ${
+              variant === "full" ? "lg:col-span-6" : ""
+            }`}
+          >
+            <MacroTile
+              label="Protein"
+              value={nutrition.totals.protein_g}
+              target={nutrition.targets.protein_g}
+              unit="g"
+              tone="espresso"
+            />
+            <MacroTile
+              label="Calories"
+              value={nutrition.totals.calories_kcal}
+              target={nutrition.targets.calories_kcal}
+              unit="kcal"
+              tone="outline"
+            />
+            <MacroTile
+              label="Water"
+              value={nutrition.totals.water_ml}
+              target={nutrition.targets.water_ml}
+              unit="ml"
+              tone="outline"
+            />
+            <MacroTile
+              label="Fiber"
+              value={nutrition.totals.fiber_g}
+              target={nutrition.targets.fiber_g}
+              unit="g"
+              tone="olive"
+            />
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowTargets((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
-        >
-          <Settings2 className="h-3.5 w-3.5" />
-          Daily Targets
-        </button>
-      </div>
+        {/* Quiet secondary macros row */}
+        <div className="relative mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#dfd2c3]/80 pt-3 text-xs text-[#6d5748]">
+          <span className="font-mono tabular-nums">
+            Carbs {Math.round(nutrition.totals.carbs_g)}/
+            {Math.round(nutrition.targets.carbs_g)}g · Fat{" "}
+            {Math.round(nutrition.totals.fat_g)}/
+            {Math.round(nutrition.targets.fat_g)}g · Fiber{" "}
+            {Math.round(nutrition.totals.fiber_g)}/
+            {Math.round(nutrition.targets.fiber_g)}g
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowMoreMacros((prev) => !prev)}
+            className="inline-flex items-center gap-1 font-semibold text-[#432818] hover:underline"
+          >
+            {showMoreMacros ? "Hide macro tiles" : "All macros"}
+            {showMoreMacros ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </button>
+        </div>
 
+        {showMoreMacros ? (
+          <div className="relative mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <MacroTile
+              label="Carbs"
+              value={nutrition.totals.carbs_g}
+              target={nutrition.targets.carbs_g}
+              unit="g"
+              tone="outline"
+            />
+            <MacroTile
+              label="Fat"
+              value={nutrition.totals.fat_g}
+              target={nutrition.targets.fat_g}
+              unit="g"
+              tone="outline"
+            />
+            <MacroTile
+              label="Fiber"
+              value={nutrition.totals.fiber_g}
+              target={nutrition.targets.fiber_g}
+              unit="g"
+              tone="espresso"
+            />
+          </div>
+        ) : null}
+      </section>
+
+      {/* Targets Drawer */}
       {showTargets ? (
         <form
           onSubmit={(e) => void handleSaveTargets(e)}
-          className="grid grid-cols-2 gap-2.5 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5 sm:grid-cols-6"
+          className="grid grid-cols-2 gap-3 rounded-[24px] border border-[#dfd2c3] bg-[#fdfaf6] p-5 sm:grid-cols-6"
         >
-          <label className="space-y-1 text-[11px] text-zinc-400">
+          <label className="space-y-1 text-[11px] font-medium text-[#6d5748]">
             <span>Protein (g)</span>
             <input
               type="number"
@@ -270,10 +473,10 @@ export function NutritionPanel({
                   protein_g: Number.parseFloat(e.target.value) || 0,
                 }))
               }
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 font-mono text-xs text-zinc-100"
+              className="w-full rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 font-mono text-xs text-[#2b1d14]"
             />
           </label>
-          <label className="space-y-1 text-[11px] text-zinc-400">
+          <label className="space-y-1 text-[11px] font-medium text-[#6d5748]">
             <span>Calories</span>
             <input
               type="number"
@@ -286,10 +489,10 @@ export function NutritionPanel({
                   calories_kcal: Number.parseInt(e.target.value, 10) || 500,
                 }))
               }
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 font-mono text-xs text-zinc-100"
+              className="w-full rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 font-mono text-xs text-[#2b1d14]"
             />
           </label>
-          <label className="space-y-1 text-[11px] text-zinc-400">
+          <label className="space-y-1 text-[11px] font-medium text-[#6d5748]">
             <span>Carbs (g)</span>
             <input
               type="number"
@@ -301,10 +504,10 @@ export function NutritionPanel({
                   carbs_g: Number.parseFloat(e.target.value) || 0,
                 }))
               }
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 font-mono text-xs text-zinc-100"
+              className="w-full rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 font-mono text-xs text-[#2b1d14]"
             />
           </label>
-          <label className="space-y-1 text-[11px] text-zinc-400">
+          <label className="space-y-1 text-[11px] font-medium text-[#6d5748]">
             <span>Fat (g)</span>
             <input
               type="number"
@@ -316,10 +519,10 @@ export function NutritionPanel({
                   fat_g: Number.parseFloat(e.target.value) || 0,
                 }))
               }
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 font-mono text-xs text-zinc-100"
+              className="w-full rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 font-mono text-xs text-[#2b1d14]"
             />
           </label>
-          <label className="space-y-1 text-[11px] text-zinc-400">
+          <label className="space-y-1 text-[11px] font-medium text-[#6d5748]">
             <span>Water (ml)</span>
             <input
               type="number"
@@ -332,13 +535,13 @@ export function NutritionPanel({
                   water_ml: Number.parseInt(e.target.value, 10) || 500,
                 }))
               }
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 font-mono text-xs text-zinc-100"
+              className="w-full rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 font-mono text-xs text-[#2b1d14]"
             />
           </label>
           <div className="flex items-end">
             <button
               type="submit"
-              className="w-full rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+              className="w-full rounded-full bg-[#432818] px-4 py-2 text-xs font-semibold text-[#f9f5ef] hover:bg-[#2b1a10]"
             >
               Save Targets
             </button>
@@ -346,135 +549,17 @@ export function NutritionPanel({
         </form>
       ) : null}
 
-      {/* Macro Bars */}
-      <div className="space-y-2.5">
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          <MacroBar
-            label="Protein"
-            current={nutrition.totals.protein_g}
-            target={nutrition.targets.protein_g}
-            unit="g"
-            colorClass="bg-gradient-to-r from-emerald-500 to-teal-400"
-          />
-          <MacroBar
-            label="Calories"
-            current={nutrition.totals.calories_kcal}
-            target={nutrition.targets.calories_kcal}
-            unit=" kcal"
-            colorClass="bg-gradient-to-r from-amber-500 to-orange-400"
-          />
-          <MacroBar
-            label="Water"
-            current={nutrition.totals.water_ml}
-            target={nutrition.targets.water_ml}
-            unit="ml"
-            colorClass="bg-gradient-to-r from-sky-500 to-cyan-400"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-zinc-400">
-          <span className="font-mono tabular-nums">
-            Carbs {Math.round(nutrition.totals.carbs_g)}/
-            {Math.round(nutrition.targets.carbs_g)}g · Fat{" "}
-            {Math.round(nutrition.totals.fat_g)}/
-            {Math.round(nutrition.targets.fat_g)}g · Fiber{" "}
-            {Math.round(nutrition.totals.fiber_g)}/
-            {Math.round(nutrition.targets.fiber_g)}g
-          </span>
-          <button
-            type="button"
-            onClick={() => setShowMoreMacros((prev) => !prev)}
-            className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-200"
-          >
-            {showMoreMacros ? "Hide bars" : "More macros"}
-            {showMoreMacros ? (
-              <ChevronUp className="h-3 w-3" />
-            ) : (
-              <ChevronDown className="h-3 w-3" />
-            )}
-          </button>
-        </div>
-
-        {showMoreMacros ? (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            <MacroBar
-              label="Carbs"
-              current={nutrition.totals.carbs_g}
-              target={nutrition.targets.carbs_g}
-              unit="g"
-              colorClass="bg-violet-500"
-            />
-            <MacroBar
-              label="Fats"
-              current={nutrition.totals.fat_g}
-              target={nutrition.targets.fat_g}
-              unit="g"
-              colorClass="bg-rose-400"
-            />
-            <MacroBar
-              label="Fiber"
-              current={nutrition.totals.fiber_g}
-              target={nutrition.targets.fiber_g}
-              unit="g"
-              colorClass="bg-lime-400"
-            />
-          </div>
-        ) : null}
-      </div>
-
-      {/* 1-Click Presets */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-            Quick Add Fuel &amp; Nutrients
-          </p>
-          <button
-            type="button"
-            onClick={() => setShowCustomForm((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
-          >
-            <Plus className="h-3 w-3" />
-            {showCustomForm ? "Hide Form" : "Custom Meal"}
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {MEAL_PRESETS.map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              onClick={() =>
-                void onAddMeal({
-                  meal_type: preset.meal_type,
-                  name: preset.name,
-                  calories_kcal: preset.calories_kcal,
-                  protein_g: preset.protein_g,
-                  carbs_g: preset.carbs_g,
-                  fat_g: preset.fat_g,
-                  fiber_g: preset.fiber_g,
-                  water_ml: preset.water_ml,
-                  micronutrients: preset.micronutrients,
-                })
-              }
-              className="inline-flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900/80 px-2.5 py-1.5 text-xs text-zinc-200 transition-colors hover:border-violet-400/50 hover:bg-violet-500/10"
-            >
-              <Plus className="h-3 w-3 text-violet-400" />
-              {preset.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Custom Meal Logger */}
+      {/* Custom Meal Form */}
       {showCustomForm ? (
         <form
           onSubmit={(e) => void handleSubmitMeal(e)}
-          className="grid grid-cols-2 gap-2 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3 sm:grid-cols-8"
+          className="grid grid-cols-2 gap-2.5 rounded-[24px] border border-[#dfd2c3] bg-[#fdfaf6] p-5 sm:grid-cols-8"
         >
           <select
             aria-label="Meal type"
             value={mealType}
             onChange={(e) => setMealType(e.target.value as MealType)}
-            className="rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-100"
+            className="rounded-xl border border-[#dfd2c3] bg-white px-2.5 py-2 text-xs text-[#2b1d14]"
           >
             <option value="breakfast">Breakfast</option>
             <option value="lunch">Lunch</option>
@@ -489,9 +574,9 @@ export function NutritionPanel({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Meal or nutrient item"
-            className="col-span-2 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-violet-400 sm:col-span-3"
+            className="col-span-2 rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 text-xs text-[#2b1d14] outline-none focus:border-[#4d6b18] sm:col-span-3"
           />
-          <label className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-400">
+          <label className="flex items-center gap-1 rounded-xl border border-[#dfd2c3] bg-white px-2.5 py-1.5 text-[11px] text-[#725d4e]">
             <span>P</span>
             <input
               type="number"
@@ -500,10 +585,10 @@ export function NutritionPanel({
               onChange={(e) =>
                 setProtein(Number.parseFloat(e.target.value) || 0)
               }
-              className="w-full bg-transparent font-mono text-xs text-zinc-100 outline-none"
+              className="w-full bg-transparent font-mono text-xs text-[#2b1d14] outline-none"
             />
           </label>
-          <label className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-400">
+          <label className="flex items-center gap-1 rounded-xl border border-[#dfd2c3] bg-white px-2.5 py-1.5 text-[11px] text-[#725d4e]">
             <span>Kcal</span>
             <input
               type="number"
@@ -512,40 +597,40 @@ export function NutritionPanel({
               onChange={(e) =>
                 setCalories(Number.parseFloat(e.target.value) || 0)
               }
-              className="w-full bg-transparent font-mono text-xs text-zinc-100 outline-none"
+              className="w-full bg-transparent font-mono text-xs text-[#2b1d14] outline-none"
             />
           </label>
-          <label className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-400">
+          <label className="flex items-center gap-1 rounded-xl border border-[#dfd2c3] bg-white px-2.5 py-1.5 text-[11px] text-[#725d4e]">
             <span>C</span>
             <input
               type="number"
               min={0}
               value={carbs}
               onChange={(e) => setCarbs(Number.parseFloat(e.target.value) || 0)}
-              className="w-full bg-transparent font-mono text-xs text-zinc-100 outline-none"
+              className="w-full bg-transparent font-mono text-xs text-[#2b1d14] outline-none"
             />
           </label>
-          <label className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-400">
+          <label className="flex items-center gap-1 rounded-xl border border-[#dfd2c3] bg-white px-2.5 py-1.5 text-[11px] text-[#725d4e]">
             <span>F</span>
             <input
               type="number"
               min={0}
               value={fat}
               onChange={(e) => setFat(Number.parseFloat(e.target.value) || 0)}
-              className="w-full bg-transparent font-mono text-xs text-zinc-100 outline-none"
+              className="w-full bg-transparent font-mono text-xs text-[#2b1d14] outline-none"
             />
           </label>
-          <label className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-400">
+          <label className="flex items-center gap-1 rounded-xl border border-[#dfd2c3] bg-white px-2.5 py-1.5 text-[11px] text-[#725d4e]">
             <span>Fib</span>
             <input
               type="number"
               min={0}
               value={fiber}
               onChange={(e) => setFiber(Number.parseFloat(e.target.value) || 0)}
-              className="w-full bg-transparent font-mono text-xs text-zinc-100 outline-none"
+              className="w-full bg-transparent font-mono text-xs text-[#2b1d14] outline-none"
             />
           </label>
-          <label className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-400">
+          <label className="flex items-center gap-1 rounded-xl border border-[#dfd2c3] bg-white px-2.5 py-1.5 text-[11px] text-[#725d4e]">
             <span>ml</span>
             <input
               type="number"
@@ -555,7 +640,7 @@ export function NutritionPanel({
               onChange={(e) =>
                 setWater(Number.parseInt(e.target.value, 10) || 0)
               }
-              className="w-full bg-transparent font-mono text-xs text-zinc-100 outline-none"
+              className="w-full bg-transparent font-mono text-xs text-[#2b1d14] outline-none"
             />
           </label>
           <input
@@ -563,63 +648,70 @@ export function NutritionPanel({
             value={micros}
             onChange={(e) => setMicros(e.target.value)}
             placeholder="Micronutrients / vitamins (optional)"
-            className="col-span-2 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-violet-400 sm:col-span-4"
+            className="col-span-2 rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 text-xs text-[#2b1d14] outline-none focus:border-[#4d6b18] sm:col-span-4"
           />
           <button
             type="submit"
             disabled={submitting}
-            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-violet-400 disabled:opacity-50 sm:col-span-2"
+            className="col-span-2 rounded-full bg-[#4d6b18] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3a5211] disabled:opacity-50 sm:col-span-2"
           >
-            <Flame className="h-3.5 w-3.5" />
-            Log Meal
+            Save Meal
           </button>
         </form>
       ) : null}
 
-      {/* Meal Entries */}
-      <div className="space-y-2">
+      {/* Logged Meals List */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between px-1">
+          <h3 className="text-sm font-bold text-[#2b1d14]">
+            Logged Today ({nutrition.entries.length})
+          </h3>
+        </div>
         {nutrition.entries.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-zinc-800 py-5 text-center text-xs text-zinc-500">
-            No meals or nutrients logged yet for this day.
-          </p>
+          <div className="rounded-[24px] border border-dashed border-[#d5c6b4] bg-[#fdfaf6]/60 py-8 text-center text-xs text-[#7a6554]">
+            No meals logged yet today. Tap a fuel pill above to get started.
+          </div>
         ) : (
-          nutrition.entries.map((entry) => (
-            <div
-              key={entry.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800/80 bg-zinc-900/50 px-3 py-2.5 text-xs"
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md bg-zinc-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-zinc-400">
-                    {entry.meal_type}
-                  </span>
-                  <span className="font-medium text-zinc-100">
-                    {entry.name}
-                  </span>
-                  {entry.micronutrients ? (
-                    <span className="text-[11px] text-violet-300">
-                      · {entry.micronutrients}
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-0.5 font-mono text-[11px] text-zinc-400 tabular-nums">
-                  {entry.protein_g}g P · {entry.calories_kcal} kcal ·{" "}
-                  {entry.carbs_g}g C · {entry.fat_g}g F · {entry.fiber_g}g fiber
-                  {entry.water_ml > 0 ? ` · ${entry.water_ml}ml water` : ""}
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label={`Delete ${entry.name}`}
-                onClick={() => void onDeleteMeal(entry.id)}
-                className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400"
+          <div className="grid grid-cols-1 gap-2.5">
+            {nutrition.entries.map((entry) => (
+              <div
+                key={entry.id}
+                className="flex items-center justify-between gap-3 rounded-[22px] border border-[#dfd2c3] bg-[#fdfaf6] px-4 py-3.5 transition-colors hover:bg-white"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-[#efe6dc] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#6d5748]">
+                      {entry.meal_type}
+                    </span>
+                    <span className="text-sm font-semibold text-[#2b1d14]">
+                      {entry.name}
+                    </span>
+                    {entry.micronutrients ? (
+                      <span className="text-xs text-[#4d6b18]">
+                        · {entry.micronutrients}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 font-mono text-xs text-[#725d4e] tabular-nums">
+                    {entry.protein_g}g P · {entry.calories_kcal} kcal ·{" "}
+                    {entry.carbs_g}g C · {entry.fat_g}g F · {entry.fiber_g}g
+                    fiber
+                    {entry.water_ml > 0 ? ` · ${entry.water_ml}ml water` : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Delete ${entry.name}`}
+                  onClick={() => void onDeleteMeal(entry.id)}
+                  className="rounded-full p-2 text-[#9c8776] transition-colors hover:bg-[#fdf0ee] hover:text-[#b42318]"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
         )}
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
