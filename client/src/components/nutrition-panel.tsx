@@ -2,6 +2,8 @@
 
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Droplets,
   Flame,
   Plus,
@@ -158,6 +160,7 @@ export function NutritionPanel({
   onUpdateTargets,
 }: NutritionPanelProps) {
   const [showTargets, setShowTargets] = useState(false);
+  const [showMoreMacros, setShowMoreMacros] = useState(false);
   const [showCustomForm, setShowCustomForm] = useState(false);
   const [targetDraft, setTargetDraft] = useState<NutritionTargets>(
     nutrition.targets,
@@ -344,49 +347,79 @@ export function NutritionPanel({
       ) : null}
 
       {/* Macro Bars */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        <MacroBar
-          label="Protein"
-          current={nutrition.totals.protein_g}
-          target={nutrition.targets.protein_g}
-          unit="g"
-          colorClass="bg-gradient-to-r from-emerald-500 to-teal-400"
-        />
-        <MacroBar
-          label="Calories"
-          current={nutrition.totals.calories_kcal}
-          target={nutrition.targets.calories_kcal}
-          unit=" kcal"
-          colorClass="bg-gradient-to-r from-amber-500 to-orange-400"
-        />
-        <MacroBar
-          label="Water"
-          current={nutrition.totals.water_ml}
-          target={nutrition.targets.water_ml}
-          unit="ml"
-          colorClass="bg-gradient-to-r from-sky-500 to-cyan-400"
-        />
-        <MacroBar
-          label="Carbs"
-          current={nutrition.totals.carbs_g}
-          target={nutrition.targets.carbs_g}
-          unit="g"
-          colorClass="bg-violet-500"
-        />
-        <MacroBar
-          label="Fats"
-          current={nutrition.totals.fat_g}
-          target={nutrition.targets.fat_g}
-          unit="g"
-          colorClass="bg-rose-400"
-        />
-        <MacroBar
-          label="Fiber"
-          current={nutrition.totals.fiber_g}
-          target={nutrition.targets.fiber_g}
-          unit="g"
-          colorClass="bg-lime-400"
-        />
+      <div className="space-y-2.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <MacroBar
+            label="Protein"
+            current={nutrition.totals.protein_g}
+            target={nutrition.targets.protein_g}
+            unit="g"
+            colorClass="bg-gradient-to-r from-emerald-500 to-teal-400"
+          />
+          <MacroBar
+            label="Calories"
+            current={nutrition.totals.calories_kcal}
+            target={nutrition.targets.calories_kcal}
+            unit=" kcal"
+            colorClass="bg-gradient-to-r from-amber-500 to-orange-400"
+          />
+          <MacroBar
+            label="Water"
+            current={nutrition.totals.water_ml}
+            target={nutrition.targets.water_ml}
+            unit="ml"
+            colorClass="bg-gradient-to-r from-sky-500 to-cyan-400"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-zinc-400">
+          <span className="font-mono tabular-nums">
+            Carbs {Math.round(nutrition.totals.carbs_g)}/
+            {Math.round(nutrition.targets.carbs_g)}g · Fat{" "}
+            {Math.round(nutrition.totals.fat_g)}/
+            {Math.round(nutrition.targets.fat_g)}g · Fiber{" "}
+            {Math.round(nutrition.totals.fiber_g)}/
+            {Math.round(nutrition.targets.fiber_g)}g
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowMoreMacros((prev) => !prev)}
+            className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-200"
+          >
+            {showMoreMacros ? "Hide bars" : "More macros"}
+            {showMoreMacros ? (
+              <ChevronUp className="h-3 w-3" />
+            ) : (
+              <ChevronDown className="h-3 w-3" />
+            )}
+          </button>
+        </div>
+
+        {showMoreMacros ? (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <MacroBar
+              label="Carbs"
+              current={nutrition.totals.carbs_g}
+              target={nutrition.targets.carbs_g}
+              unit="g"
+              colorClass="bg-violet-500"
+            />
+            <MacroBar
+              label="Fats"
+              current={nutrition.totals.fat_g}
+              target={nutrition.targets.fat_g}
+              unit="g"
+              colorClass="bg-rose-400"
+            />
+            <MacroBar
+              label="Fiber"
+              current={nutrition.totals.fiber_g}
+              target={nutrition.targets.fiber_g}
+              unit="g"
+              colorClass="bg-lime-400"
+            />
+          </div>
+        ) : null}
       </div>
 
       {/* 1-Click Presets */}
