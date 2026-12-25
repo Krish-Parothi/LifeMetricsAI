@@ -4,12 +4,15 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronDown,
+  ChevronUp,
   Dumbbell,
   Flame,
   Pencil,
   Plus,
   SkipForward,
   Trash2,
+  X,
   XCircle,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -49,6 +52,131 @@ interface WorkoutPanelProps {
   }) => Promise<void>;
   onDeleteExercise: (exerciseId: number) => Promise<void>;
   onReorderExercises: (exerciseIds: number[]) => Promise<void>;
+  onSaveSet: (
+    exerciseId: number,
+    setNumber: number,
+    payload: {
+      actual_reps: number;
+      actual_weight_kg: number;
+      completed: boolean;
+    },
+  ) => Promise<void>;
+  onDeleteSet: (exerciseId: number, setNumber: number) => Promise<void>;
+  defaultExpandSets?: boolean;
+}
+
+function parseDefaultReps(targetReps: string): number {
+  const match = /\d+/.exec(targetReps);
+  return match ? Number.parseInt(match[0], 10) : 10;
+}
+
+function SetLogRow({
+  exercise,
+  setNumber,
+  onSaveSet,
+  onDeleteSet,
+}: {
+  exercise: DailyExercise;
+  setNumber: number;
+  onSaveSet: WorkoutPanelProps["onSaveSet"];
+  onDeleteSet: WorkoutPanelProps["onDeleteSet"];
+}) {
+  const existing = exercise.set_logs.find((s) => s.set_number === setNumber);
+  const [reps, setReps] = useState<string>(
+    existing
+      ? String(existing.actual_reps)
+      : String(parseDefaultReps(exercise.target_reps)),
+  );
+  const [weight, setWeight] = useState<string>(
+    existing ? String(existing.actual_weight_kg) : String(exercise.weight_kg),
+  );
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (existing) {
+      setReps(String(existing.actual_reps));
+      setWeight(String(existing.actual_weight_kg));
+    }
+  }, [existing]);
+
+  async function handleSave() {
+    setSaving(true);
+    try {
+      await onSaveSet(exercise.id, setNumber, {
+        actual_reps: Math.max(0, Number.parseInt(reps, 10) || 0),
+        actual_weight_kg: Math.max(0, Number.parseFloat(weight) || 0),
+        completed: true,
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const isSaved = Boolean(existing?.completed);
+
+  return (
+    <div
+      className={`flex flex-wrap items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
+        isSaved
+          ? "border-emerald-500/30 bg-emerald-500/10"
+          : "border-zinc-800/90 bg-zinc-950/70"
+      }`}
+    >
+      <span className="w-11 shrink-0 font-mono font-medium text-zinc-400">
+        Set {setNumber}
+      </span>
+      <label className="flex items-center gap-1 text-[11px] text-zinc-400">
+        <input
+          type="number"
+          min={0}
+          max={500}
+          value={reps}
+          onChange={(e) => setReps(e.target.value)}
+          aria-label={`Actual reps for ${exercise.name} set ${setNumber}`}
+          className="w-14 rounded-md border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-center font-mono text-xs text-zinc-100 outline-none focus:border-sky-400"
+        />
+        <span>reps</span>
+      </label>
+      <label className="flex items-center gap-1 text-[11px] text-zinc-400">
+        <input
+          type="number"
+          min={0}
+          max={1000}
+          step={0.5}
+          value={weight}
+          onChange={(e) => setWeight(e.target.value)}
+          aria-label={`Actual weight kg for ${exercise.name} set ${setNumber}`}
+          className="w-16 rounded-md border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-center font-mono text-xs text-zinc-100 outline-none focus:border-sky-400"
+        />
+        <span>kg</span>
+      </label>
+      <div className="ml-auto flex items-center gap-1">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => void handleSave()}
+          className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+            isSaved
+              ? "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
+              : "bg-sky-500 text-zinc-950 hover:bg-sky-400"
+          }`}
+        >
+          <Check className="h-3 w-3 stroke-[3]" />
+          {isSaved ? "Saved" : "Save"}
+        </button>
+        {existing ? (
+          <button
+            type="button"
+            aria-label={`Clear ${exercise.name} set ${setNumber}`}
+            onClick={() => void onDeleteSet(exercise.id, setNumber)}
+            className="rounded-md p-1 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
 }
 
 const GYM_STATUS_OPTIONS: ReadonlyArray<{
@@ -70,9 +198,15 @@ export function WorkoutPanel({
   onAddExercise,
   onDeleteExercise,
   onReorderExercises,
+  onSaveSet,
+  onDeleteSet,
+  defaultExpandSets = false,
 }: WorkoutPanelProps) {
   const [editMode, setEditMode] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [expandedExIds, setExpandedExIds] = useState<Record<number, boolean>>(
+    {},
+  );
   const [focusDraft, setFocusDraft] = useState(workout.muscle_group);
   const [warmupDraft, setWarmupDraft] = useState(workout.warmup_notes);
 
@@ -462,23 +596,46 @@ export function WorkoutPanel({
                 {/* Set Pills */}
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                   {Array.from(
-                    { length: ex.target_sets },
+                    {
+                      length: Math.max(
+                        ex.target_sets,
+                        ...ex.set_logs.map((s) => s.set_number),
+                      ),
+                    },
                     (_, idx) => idx + 1,
                   ).map((setNum) => {
-                    const done = ex.completed_sets >= setNum;
+                    const log = ex.set_logs.find(
+                      (s) => s.set_number === setNum,
+                    );
+                    const done = log
+                      ? log.completed
+                      : ex.completed_sets >= setNum;
                     return (
                       <button
                         key={setNum}
                         type="button"
                         onClick={() => void handleSetClick(ex, setNum)}
-                        className={`inline-flex h-7 min-w-10 items-center justify-center gap-0.5 rounded-lg border px-2 font-mono text-xs font-medium tabular-nums transition-colors ${
+                        title={
+                          log
+                            ? `Set ${setNum}: ${log.actual_reps} reps × ${log.actual_weight_kg} kg`
+                            : `Toggle set ${setNum}`
+                        }
+                        className={`inline-flex h-7 min-w-10 items-center justify-center gap-1 rounded-lg border px-2 font-mono text-xs font-medium tabular-nums transition-colors ${
                           done
                             ? "border-emerald-400/40 bg-emerald-500 text-zinc-950"
                             : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-sky-400/60 hover:text-zinc-200"
                         }`}
                       >
                         {done ? <Check className="h-3 w-3 stroke-[3]" /> : null}
-                        S{setNum}
+                        <span>S{setNum}</span>
+                        {log && log.actual_reps > 0 ? (
+                          <span className="text-[10px] opacity-80">
+                            {log.actual_reps}
+                            {log.actual_weight_kg > 0
+                              ? `×${log.actual_weight_kg}`
+                              : "r"}
+                          </span>
+                        ) : null}
                       </button>
                     );
                   })}
@@ -498,11 +655,28 @@ export function WorkoutPanel({
                   <button
                     type="button"
                     onClick={() =>
+                      setExpandedExIds((prev) => ({
+                        ...prev,
+                        [ex.id]: !(prev[ex.id] ?? defaultExpandSets),
+                      }))
+                    }
+                    className="ml-auto inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/60 px-2 py-1 text-xs font-medium text-zinc-300 hover:border-sky-400/50 hover:text-sky-300"
+                  >
+                    Log sets
+                    {(expandedExIds[ex.id] ?? defaultExpandSets) ? (
+                      <ChevronUp className="h-3 w-3" />
+                    ) : (
+                      <ChevronDown className="h-3 w-3" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
                       void onUpdateExercise(ex.id, {
                         status: isCompleted ? "pending" : "completed",
                       })
                     }
-                    className={`ml-auto rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                       isCompleted
                         ? "bg-emerald-500/15 text-emerald-300"
                         : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
@@ -511,6 +685,47 @@ export function WorkoutPanel({
                     {isCompleted ? "Done" : "Mark done"}
                   </button>
                 </div>
+
+                {/* Per-set Actual Reps & Weight Logger */}
+                {(expandedExIds[ex.id] ?? defaultExpandSets) ? (
+                  <div className="mt-3 space-y-1.5 border-t border-zinc-800/70 pt-3">
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                      <span>
+                        Suggested: {ex.target_sets} sets × {ex.target_reps}
+                        {ex.weight_kg > 0 ? ` @ ${ex.weight_kg} kg` : ""}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void onUpdateExercise(ex.id, {
+                            target_sets: Math.min(20, ex.target_sets + 1),
+                          })
+                        }
+                        className="inline-flex items-center gap-0.5 text-sky-400 hover:text-sky-300"
+                      >
+                        <Plus className="h-3 w-3" />
+                        Add set
+                      </button>
+                    </div>
+                    {Array.from(
+                      {
+                        length: Math.max(
+                          ex.target_sets,
+                          ...ex.set_logs.map((s) => s.set_number),
+                        ),
+                      },
+                      (_, idx) => idx + 1,
+                    ).map((setNum) => (
+                      <SetLogRow
+                        key={`${ex.id}-${setNum}`}
+                        exercise={ex}
+                        setNumber={setNum}
+                        onSaveSet={onSaveSet}
+                        onDeleteSet={onDeleteSet}
+                      />
+                    ))}
+                  </div>
+                ) : null}
               </div>
             );
           })

@@ -12,6 +12,7 @@ import type {
   PointRule,
   SplitExercise,
   WeeklySplit,
+  WorkoutHistoryItem,
 } from "@/lib/types";
 
 export interface HealthResponse {
@@ -200,6 +201,44 @@ export function reorderDailyExercises(logDate: string, exerciseIds: number[]) {
       method: "PUT",
       body: JSON.stringify({ exercise_ids: exerciseIds }),
     },
+  );
+}
+
+export function upsertExerciseSet(
+  exerciseId: number,
+  setNumber: number,
+  payload: {
+    actual_reps: number;
+    actual_weight_kg: number;
+    completed?: boolean;
+  },
+) {
+  return apiRequest<DailyExercise>(
+    `/api/v1/workouts/exercises/${exerciseId}/sets/${setNumber}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function deleteExerciseSet(exerciseId: number, setNumber: number) {
+  return apiRequest<DailyExercise>(
+    `/api/v1/workouts/exercises/${exerciseId}/sets/${setNumber}`,
+    {
+      method: "DELETE",
+    },
+  );
+}
+
+export function fetchWorkoutHistory(
+  endDate: string,
+  days = 7,
+  signal?: AbortSignal,
+) {
+  return apiRequest<WorkoutHistoryItem[]>(
+    `/api/v1/workouts/history/recent?end_date=${encodeURIComponent(endDate)}&days=${days}`,
+    { method: "GET", signal },
   );
 }
 

@@ -30,6 +30,27 @@ export interface WeeklySplit {
   exercises: SplitExercise[];
 }
 
+export interface ExerciseSetLog {
+  id: number;
+  set_number: number;
+  actual_reps: number;
+  actual_weight_kg: number;
+  completed: boolean;
+}
+
+export interface WorkoutHistoryItem {
+  log_date: string;
+  day_name: string;
+  muscle_group: string;
+  gym_status: GymStatus;
+  warmup_done: boolean;
+  completed_exercises: number;
+  total_exercises: number;
+  completed_sets_total: number;
+  target_sets_total: number;
+  volume_kg: number;
+}
+
 export interface DailyExercise {
   id: number;
   log_date: string;
@@ -42,6 +63,7 @@ export interface DailyExercise {
   weight_kg: number;
   status: ExerciseStatus;
   notes: string;
+  set_logs: ExerciseSetLog[];
 }
 
 export interface DailyWorkout {
