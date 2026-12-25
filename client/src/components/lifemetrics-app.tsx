@@ -4,6 +4,7 @@ import { RefreshCw, ServerCrash } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type AppTab, HeaderBar } from "@/components/header-bar";
 import { NutritionPanel } from "@/components/nutrition-panel";
+import { ScheduleAgent } from "@/components/schedule-agent";
 import { ScoreCard } from "@/components/score-card";
 import { SplitPlanner } from "@/components/split-planner";
 import { WorkoutPanel } from "@/components/workout-panel";
@@ -516,7 +517,7 @@ export function LifeMetricsApp() {
       {toasts.length > 0 ? (
         <div
           aria-live="polite"
-          className="pointer-events-none fixed right-5 bottom-5 z-50 flex flex-col gap-2"
+          className="pointer-events-none fixed right-6 bottom-24 z-50 flex flex-col gap-2"
         >
           {toasts.map((toast) => (
             <div
@@ -535,6 +536,8 @@ export function LifeMetricsApp() {
           ))}
         </div>
       ) : null}
+
+      <ScheduleAgent />
     </div>
   );
 }
