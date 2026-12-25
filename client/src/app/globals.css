@@ -27,6 +27,26 @@
 
 html {
   color-scheme: light;
+  overscroll-behavior-y: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lenis) {
+    scroll-behavior: smooth;
+  }
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
 }
 
 body {
@@ -43,6 +63,25 @@ body {
     ),
     var(--background);
   color: var(--foreground);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f6f1ea;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d2c3b2;
+  border-radius: 9999px;
+  border: 2px solid #f6f1ea;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b09a84;
 }
 
 .tabular-nums {

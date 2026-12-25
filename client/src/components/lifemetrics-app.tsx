@@ -159,7 +159,10 @@ export function LifeMetricsApp() {
     <div className="flex min-h-screen flex-col">
       <HeaderBar
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
         selectedDate={selectedDate}
         todayDate={todayDate}
         onSelectDate={setSelectedDate}
@@ -400,7 +403,10 @@ export function LifeMetricsApp() {
                             <button
                               key={item.log_date}
                               type="button"
-                              onClick={() => setSelectedDate(item.log_date)}
+                              onClick={() => {
+                                setSelectedDate(item.log_date);
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              }}
                               className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-left text-xs transition-colors ${
                                 item.log_date === selectedDate
                                   ? "border-[#432818] bg-[#efe6dc]"
