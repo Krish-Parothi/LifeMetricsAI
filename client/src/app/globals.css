@@ -1,11 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --background: #07090d;
-  --foreground: #f4f4f5;
-  --surface: #0e1219;
-  --surface-muted: #151b26;
-  --border: #1f2937;
+  --background: #f6f1ea;
+  --foreground: #2b1d14;
+  --cream: #efe6dc;
+  --cream-soft: #f9f5ef;
+  --espresso: #432818;
+  --espresso-deep: #2b1a10;
+  --muted-ink: #725d4e;
+  --border-warm: #dfd2c3;
+  --sage: #eaf6e1;
+  --olive: #4d6b18;
+  --olive-dark: #3a5211;
 }
 
 @theme inline {
@@ -20,20 +26,20 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   background:
     radial-gradient(
-      900px 500px at 15% -10%,
-      rgb(16 185 129 / 0.1),
-      transparent 70%
+      900px 520px at 88% -8%,
+      rgb(219 243 200 / 0.65),
+      transparent 65%
     ),
     radial-gradient(
-      700px 450px at 85% -5%,
-      rgb(56 189 248 / 0.08),
-      transparent 70%
+      850px 520px at 10% -10%,
+      rgb(237 224 209 / 0.8),
+      transparent 68%
     ),
     var(--background);
   color: var(--foreground);

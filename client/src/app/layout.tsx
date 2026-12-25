@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LifeMetricsAI · Gym, Nutrition & Discipline OS",
+  title: "LifeMetrics · Gym & Nutrition Tracker",
   description:
-    "Track daily workout splits, warm-ups, sets, protein & nutrients, streaks, and gamified discipline points.",
+    "Track daily workout splits, warm-ups, actual sets & reps, and protein & macro nutrition.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="flex min-h-full flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-100">
+      <body className="flex min-h-full flex-col font-sans selection:bg-[#4d6b18]/20 selection:text-[#2b1d14]">
         {children}
       </body>
     </html>
