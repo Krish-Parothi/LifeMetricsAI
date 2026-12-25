@@ -157,13 +157,11 @@ export function SplitPlanner({
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
       {/* 7-Day Selector */}
-      <aside className="space-y-2 lg:col-span-4">
-        <div className="rounded-2xl border border-zinc-800/90 bg-[#0e1219] p-4">
+      <aside className="lg:col-span-4">
+        <div className="rounded-[28px] border border-[#dfd2c3] bg-[#efe6dc] p-5">
           <div className="mb-3 flex items-center gap-2">
-            <CalendarRange className="h-4 w-4 text-sky-400" />
-            <h2 className="text-sm font-semibold text-zinc-100">
-              Weekly Split Schedule
-            </h2>
+            <CalendarRange className="h-4 w-4 text-[#432818]" />
+            <h2 className="text-sm font-bold text-[#2b1d14]">Weekly Split</h2>
           </div>
           <div className="space-y-1.5">
             {splits.map((split) => {
@@ -173,28 +171,42 @@ export function SplitPlanner({
                   key={split.weekday}
                   type="button"
                   onClick={() => setActiveWeekday(split.weekday)}
-                  className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-all ${
+                  className={`flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-colors ${
                     selected
-                      ? "border-sky-400/50 bg-sky-500/12 text-zinc-100"
-                      : "border-zinc-800/80 bg-zinc-900/40 text-zinc-300 hover:bg-zinc-900"
+                      ? "border-[#432818] bg-[#432818] text-[#f9f5ef]"
+                      : "border-[#dfd2c3] bg-[#fdfaf6]/80 text-[#2b1d14] hover:bg-white"
                   }`}
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold">
+                      <span className="text-xs font-bold">
                         {split.day_name}
                       </span>
                       {split.is_rest_day ? (
-                        <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            selected
+                              ? "bg-white/15 text-[#dcecc9]"
+                              : "bg-[#eaf6e1] text-[#4d6b18]"
+                          }`}
+                        >
                           Rest
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-0.5 text-xs text-zinc-400">
+                    <p
+                      className={`mt-0.5 text-xs ${
+                        selected ? "text-[#d9cab8]" : "text-[#725d4e]"
+                      }`}
+                    >
                       {split.muscle_group}
                     </p>
                   </div>
-                  <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
+                  <span
+                    className={`font-mono text-[11px] tabular-nums ${
+                      selected ? "text-[#d9cab8]" : "text-[#9c8776]"
+                    }`}
+                  >
                     {split.exercises.length} ex
                   </span>
                 </button>
@@ -204,22 +216,22 @@ export function SplitPlanner({
         </div>
       </aside>
 
-      {/* Active Weekday Configurator */}
+      {/* Active Weekday Blueprint */}
       <section className="space-y-5 lg:col-span-8">
-        <div className="rounded-2xl border border-zinc-800/90 bg-[#0e1219] p-5">
+        <div className="rounded-[28px] border border-[#dfd2c3] bg-[#fdfaf6] p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-zinc-100">
+              <h2 className="text-xl font-bold text-[#2b1d14]">
                 {current.day_name} Blueprint
               </h2>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-[#725d4e]">
                 Customize target muscles, warm-up plan, and exercise order.
               </p>
             </div>
             <button
               type="button"
               onClick={() => void onApplyToSelectedDate(current.weekday)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-emerald-400"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#4d6b18] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3a5211]"
             >
               <Zap className="h-3.5 w-3.5" />
               Load onto {selectedDateLabel}
@@ -242,10 +254,10 @@ export function SplitPlanner({
                       is_rest_day: preset.toLowerCase().includes("rest"),
                     });
                   }}
-                  className={`rounded-lg border px-2.5 py-1 text-[11px] transition-colors ${
+                  className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
                     muscleDraft === preset
-                      ? "border-sky-400/50 bg-sky-500/15 text-sky-300"
-                      : "border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:text-zinc-200"
+                      ? "bg-[#432818] text-[#f9f5ef]"
+                      : "border border-[#dfd2c3] bg-white text-[#6d5748] hover:border-[#432818]"
                   }`}
                 >
                   {preset}
@@ -254,22 +266,22 @@ export function SplitPlanner({
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="space-y-1 text-xs">
-                <span className="text-zinc-400">Muscle Focus</span>
+              <label className="space-y-1 text-xs font-medium text-[#6d5748]">
+                <span>Muscle Focus</span>
                 <input
                   type="text"
                   value={muscleDraft}
                   onChange={(e) => setMuscleDraft(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 outline-none focus:border-sky-400"
+                  className="w-full rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 text-xs text-[#2b1d14] outline-none focus:border-[#4d6b18]"
                 />
               </label>
 
-              <div className="flex items-end justify-between rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2">
+              <div className="flex items-center justify-between rounded-xl border border-[#dfd2c3] bg-white px-3.5 py-2">
                 <div>
-                  <p className="text-xs font-medium text-zinc-200">
-                    Scheduled Rest Day
+                  <p className="text-xs font-semibold text-[#2b1d14]">
+                    Rest Day
                   </p>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-[#7a6554]">
                     Counts as recovery (+25 pts)
                   </p>
                 </div>
@@ -280,13 +292,13 @@ export function SplitPlanner({
                       is_rest_day: !current.is_rest_day,
                     })
                   }
-                  className={`flex h-6 w-11 items-center rounded-full p-0.5 transition-colors ${
-                    current.is_rest_day ? "bg-emerald-500" : "bg-zinc-700"
-                  }`}
                   aria-label="Toggle rest day"
+                  className={`flex h-6 w-11 items-center rounded-full p-0.5 transition-colors ${
+                    current.is_rest_day ? "bg-[#4d6b18]" : "bg-[#d5c6b4]"
+                  }`}
                 >
                   <span
-                    className={`h-5 w-5 rounded-full bg-white transition-transform ${
+                    className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
                       current.is_rest_day ? "translate-x-5" : "translate-x-0"
                     }`}
                   />
@@ -294,30 +306,30 @@ export function SplitPlanner({
               </div>
             </div>
 
-            <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Warm-Up Routine</span>
+            <label className="block space-y-1 text-xs font-medium text-[#6d5748]">
+              <span>Warm-Up Routine</span>
               <input
                 type="text"
                 value={warmupDraft}
                 onChange={(e) => setWarmupDraft(e.target.value)}
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 outline-none focus:border-sky-400"
+                className="w-full rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 text-xs text-[#2b1d14] outline-none focus:border-[#4d6b18]"
               />
             </label>
 
-            <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Session Notes</span>
+            <label className="block space-y-1 text-xs font-medium text-[#6d5748]">
+              <span>Notes</span>
               <input
                 type="text"
                 value={notesDraft}
                 onChange={(e) => setNotesDraft(e.target.value)}
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 outline-none focus:border-sky-400"
+                className="w-full rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 text-xs text-[#2b1d14] outline-none focus:border-[#4d6b18]"
               />
             </label>
 
             <button
               type="submit"
               disabled={savingMeta}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-zinc-200 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#432818] px-4 py-2 text-xs font-semibold text-[#f9f5ef] hover:bg-[#2b1a10] disabled:opacity-50"
             >
               <Check className="h-3.5 w-3.5" />
               Save {current.day_name} Plan
@@ -325,11 +337,11 @@ export function SplitPlanner({
           </form>
         </div>
 
-        <div className="rounded-2xl border border-zinc-800/90 bg-[#0e1219] p-5">
+        <div className="rounded-[28px] border border-[#dfd2c3] bg-[#fdfaf6] p-6">
           <div className="mb-3 flex items-center gap-2">
-            <Dumbbell className="h-4 w-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-zinc-100">
-              Ordered Template Exercises ({current.exercises.length})
+            <Dumbbell className="h-4 w-4 text-[#4d6b18]" />
+            <h3 className="text-sm font-bold text-[#2b1d14]">
+              Suggested Exercise Order ({current.exercises.length})
             </h3>
           </div>
 
@@ -337,17 +349,17 @@ export function SplitPlanner({
             {current.exercises.map((ex, idx) => (
               <div
                 key={ex.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/50 px-3 py-2.5"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#e4d9cc] bg-white px-3.5 py-2.5"
               >
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-zinc-800 font-mono text-xs font-semibold text-zinc-300">
-                    #{ex.position}
+                <div className="flex items-center gap-3">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#efe6dc] font-mono text-xs font-bold text-[#432818]">
+                    {String(ex.position).padStart(2, "0")}
                   </span>
                   <div>
-                    <p className="text-xs font-medium text-zinc-100">
+                    <p className="text-xs font-bold text-[#2b1d14]">
                       {ex.name}
                     </p>
-                    <p className="font-mono text-[11px] text-zinc-400 tabular-nums">
+                    <p className="font-mono text-[11px] text-[#725d4e] tabular-nums">
                       {ex.muscle_tag ? `${ex.muscle_tag} · ` : ""}
                       {ex.target_sets} sets × {ex.target_reps} ·{" "}
                       {ex.target_weight_kg} kg
@@ -364,7 +376,7 @@ export function SplitPlanner({
                         target_sets: Math.min(20, ex.target_sets + 1),
                       })
                     }
-                    className="rounded-lg border border-zinc-800 px-2 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800"
+                    className="rounded-full border border-[#dfd2c3] px-2.5 py-1 text-[11px] font-semibold text-[#432818] hover:bg-[#efe6dc]"
                   >
                     +Set
                   </button>
@@ -375,7 +387,7 @@ export function SplitPlanner({
                     onClick={() =>
                       void handleMoveTemplate(current.exercises, idx, -1)
                     }
-                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-30"
+                    className="rounded-full p-1.5 text-[#6d5748] hover:bg-[#efe6dc] disabled:opacity-30"
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
                   </button>
@@ -386,7 +398,7 @@ export function SplitPlanner({
                     onClick={() =>
                       void handleMoveTemplate(current.exercises, idx, 1)
                     }
-                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-30"
+                    className="rounded-full p-1.5 text-[#6d5748] hover:bg-[#efe6dc] disabled:opacity-30"
                   >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
@@ -394,7 +406,7 @@ export function SplitPlanner({
                     type="button"
                     aria-label={`Delete ${ex.name}`}
                     onClick={() => void onDeleteSplitExercise(ex.id)}
-                    className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400"
+                    className="rounded-full p-1.5 text-[#9c8776] hover:bg-[#fdf0ee] hover:text-[#b42318]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -405,22 +417,22 @@ export function SplitPlanner({
 
           <form
             onSubmit={(e) => void handleAddTemplate(e)}
-            className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3 sm:grid-cols-6"
+            className="mt-4 grid grid-cols-2 gap-2.5 rounded-2xl border border-[#e4d9cc] bg-[#f9f5ef] p-3.5 sm:grid-cols-6"
           >
             <input
               type="text"
               required
               value={exName}
               onChange={(e) => setExName(e.target.value)}
-              placeholder="New template exercise"
-              className="col-span-2 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-sky-400"
+              placeholder="New exercise"
+              className="col-span-2 rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 text-xs text-[#2b1d14] outline-none focus:border-[#4d6b18]"
             />
             <input
               type="text"
               value={exTag}
               onChange={(e) => setExTag(e.target.value)}
               placeholder="Muscle tag"
-              className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-sky-400"
+              className="rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 text-xs text-[#2b1d14] outline-none focus:border-[#4d6b18]"
             />
             <input
               type="number"
@@ -431,14 +443,14 @@ export function SplitPlanner({
                 setExSets(Number.parseInt(e.target.value, 10) || 1)
               }
               aria-label="Template sets"
-              className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-sky-400"
+              className="rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 font-mono text-xs text-[#2b1d14]"
             />
             <input
               type="text"
               value={exReps}
               onChange={(e) => setExReps(e.target.value)}
               placeholder="8-12"
-              className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-sky-400"
+              className="rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 font-mono text-xs text-[#2b1d14]"
             />
             <div className="flex gap-1.5">
               <input
@@ -450,11 +462,11 @@ export function SplitPlanner({
                   setExWeight(Number.parseFloat(e.target.value) || 0)
                 }
                 aria-label="Template weight kg"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-100 outline-none focus:border-sky-400"
+                className="w-full rounded-xl border border-[#dfd2c3] bg-white px-2.5 py-2 font-mono text-xs text-[#2b1d14]"
               />
               <button
                 type="submit"
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-sky-400"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#4d6b18] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#3a5211]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add

@@ -63,7 +63,19 @@ interface WorkoutPanelProps {
   ) => Promise<void>;
   onDeleteSet: (exerciseId: number, setNumber: number) => Promise<void>;
   defaultExpandSets?: boolean;
+  variant?: "full" | "compact";
 }
+
+const GYM_STATUS_OPTIONS: ReadonlyArray<{
+  value: GymStatus;
+  label: string;
+  badge: string;
+}> = [
+  { value: "planned", label: "Planned", badge: "0" },
+  { value: "attended", label: "Went", badge: "+25" },
+  { value: "rest", label: "Rest", badge: "+25" },
+  { value: "missed", label: "Missed", badge: "-50" },
+];
 
 function parseDefaultReps(targetReps: string): number {
   const match = /\d+/.exec(targetReps);
@@ -116,16 +128,16 @@ function SetLogRow({
 
   return (
     <div
-      className={`flex flex-wrap items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
+      className={`flex flex-wrap items-center gap-2.5 rounded-2xl border px-3.5 py-2 text-xs ${
         isSaved
-          ? "border-emerald-500/30 bg-emerald-500/10"
-          : "border-zinc-800/90 bg-zinc-950/70"
+          ? "border-[#c7dfb4] bg-[#eaf6e1]"
+          : "border-[#e4d9cc] bg-[#f9f5ef]"
       }`}
     >
-      <span className="w-11 shrink-0 font-mono font-medium text-zinc-400">
+      <span className="w-11 shrink-0 font-mono font-semibold text-[#432818]">
         Set {setNumber}
       </span>
-      <label className="flex items-center gap-1 text-[11px] text-zinc-400">
+      <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#6d5748]">
         <input
           type="number"
           min={0}
@@ -133,11 +145,11 @@ function SetLogRow({
           value={reps}
           onChange={(e) => setReps(e.target.value)}
           aria-label={`Actual reps for ${exercise.name} set ${setNumber}`}
-          className="w-14 rounded-md border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-center font-mono text-xs text-zinc-100 outline-none focus:border-sky-400"
+          className="w-14 rounded-xl border border-[#d5c6b4] bg-white px-2 py-1 text-center font-mono text-xs font-semibold text-[#2b1d14] outline-none focus:border-[#4d6b18]"
         />
         <span>reps</span>
       </label>
-      <label className="flex items-center gap-1 text-[11px] text-zinc-400">
+      <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#6d5748]">
         <input
           type="number"
           min={0}
@@ -146,7 +158,7 @@ function SetLogRow({
           value={weight}
           onChange={(e) => setWeight(e.target.value)}
           aria-label={`Actual weight kg for ${exercise.name} set ${setNumber}`}
-          className="w-16 rounded-md border border-zinc-800 bg-zinc-900 px-1.5 py-1 text-center font-mono text-xs text-zinc-100 outline-none focus:border-sky-400"
+          className="w-16 rounded-xl border border-[#d5c6b4] bg-white px-2 py-1 text-center font-mono text-xs font-semibold text-[#2b1d14] outline-none focus:border-[#4d6b18]"
         />
         <span>kg</span>
       </label>
@@ -155,10 +167,10 @@ function SetLogRow({
           type="button"
           disabled={saving}
           onClick={() => void handleSave()}
-          className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
             isSaved
-              ? "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
-              : "bg-sky-500 text-zinc-950 hover:bg-sky-400"
+              ? "bg-[#4d6b18] text-white hover:bg-[#3a5211]"
+              : "bg-[#432818] text-[#f9f5ef] hover:bg-[#2b1a10]"
           }`}
         >
           <Check className="h-3 w-3 stroke-[3]" />
@@ -169,26 +181,15 @@ function SetLogRow({
             type="button"
             aria-label={`Clear ${exercise.name} set ${setNumber}`}
             onClick={() => void onDeleteSet(exercise.id, setNumber)}
-            className="rounded-md p-1 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400"
+            className="rounded-full p-1 text-[#9c8776] hover:bg-[#fdf0ee] hover:text-[#b42318]"
           >
-            <X className="h-3 w-3" />
+            <X className="h-3.5 w-3.5" />
           </button>
         ) : null}
       </div>
     </div>
   );
 }
-
-const GYM_STATUS_OPTIONS: ReadonlyArray<{
-  value: GymStatus;
-  label: string;
-  badge: string;
-}> = [
-  { value: "planned", label: "Planned", badge: "0" },
-  { value: "attended", label: "Went", badge: "+25" },
-  { value: "rest", label: "Rest", badge: "+25" },
-  { value: "missed", label: "Missed", badge: "-50" },
-];
 
 export function WorkoutPanel({
   workout,
@@ -201,6 +202,7 @@ export function WorkoutPanel({
   onSaveSet,
   onDeleteSet,
   defaultExpandSets = false,
+  variant = "full",
 }: WorkoutPanelProps) {
   const [editMode, setEditMode] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -226,6 +228,16 @@ export function WorkoutPanel({
     (ex) => ex.completed_sets > 0 || ex.status === "completed",
   );
   const warmupWarning = !workout.warmup_done && startedLifting;
+  const totalVolumeKg = Math.round(
+    workout.exercises.reduce(
+      (sum, ex) =>
+        sum +
+        ex.set_logs
+          .filter((s) => s.completed)
+          .reduce((acc, s) => acc + s.actual_reps * s.actual_weight_kg, 0),
+      0,
+    ),
+  );
 
   async function handleMove(index: number, direction: -1 | 1) {
     const targetIndex = index + direction;
@@ -278,230 +290,301 @@ export function WorkoutPanel({
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-zinc-800/80 bg-[#0e1219] p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Dumbbell className="h-4 w-4 text-sky-400" />
-            {editMode ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (focusDraft.trim()) {
-                    void onUpdateWorkout({ muscle_group: focusDraft.trim() });
-                  }
-                }}
-                className="flex items-center gap-1.5"
-              >
-                <input
-                  type="text"
-                  value={focusDraft}
-                  onChange={(e) => setFocusDraft(e.target.value)}
-                  onBlur={() => {
-                    if (
-                      focusDraft.trim() &&
-                      focusDraft.trim() !== workout.muscle_group
-                    ) {
-                      void onUpdateWorkout({ muscle_group: focusDraft.trim() });
-                    }
-                  }}
-                  aria-label="Muscle group focus"
-                  className="rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-sm font-semibold text-zinc-100 outline-none focus:border-sky-400"
-                />
-              </form>
-            ) : (
-              <h2 className="text-base font-semibold text-zinc-100">
-                {workout.muscle_group}
-              </h2>
-            )}
-          </div>
-          <p className="mt-0.5 font-mono text-xs text-zinc-500 tabular-nums">
-            {workout.day_name} · {workout.completed_exercises}/
-            {workout.exercises.length} done · {workout.completed_sets_total}/
-            {workout.target_sets_total} sets
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <select
-            aria-label="Apply workout split for today"
-            value=""
-            onChange={(e) => {
-              const val = Number.parseInt(e.target.value, 10);
-              if (!Number.isNaN(val)) {
-                void onUpdateWorkout({ apply_split_weekday: val });
-              }
-            }}
-            className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 outline-none focus:border-sky-400"
-          >
-            <option value="" disabled>
-              Switch split...
-            </option>
-            {splits.map((split) => (
-              <option key={split.weekday} value={split.weekday}>
-                {split.day_name}: {split.muscle_group}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => {
-              setEditMode((prev) => {
-                if (prev) {
-                  setShowAddForm(false);
-                }
-                return !prev;
-              });
-            }}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              editMode
-                ? "border-sky-400/50 bg-sky-500/15 text-sky-300"
-                : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
-            }`}
-          >
-            <Pencil className="h-3 w-3" />
-            {editMode ? "Done" : "Edit"}
-          </button>
-        </div>
-      </div>
-
-      {/* Gym Attendance */}
-      <div className="grid grid-cols-4 gap-1 rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-1">
-        {GYM_STATUS_OPTIONS.map((opt) => {
-          const active = workout.gym_status === opt.value;
-          const activeClass =
-            opt.value === "missed"
-              ? "bg-rose-500 text-zinc-950 font-semibold"
-              : opt.value === "attended" || opt.value === "rest"
-                ? "bg-emerald-500 text-zinc-950 font-semibold"
-                : "bg-zinc-200 text-zinc-950 font-semibold";
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => void onUpdateWorkout({ gym_status: opt.value })}
-              className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs transition-colors ${
-                active
-                  ? activeClass
-                  : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
-              }`}
-            >
-              <span>{opt.label}</span>
-              <span
-                className={`hidden font-mono text-[10px] tabular-nums sm:inline ${
-                  active ? "opacity-75" : "text-zinc-500"
-                }`}
-              >
-                {opt.badge}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Warm-Up Toggle */}
+    <div className="space-y-5">
+      {/* 2-Card Editorial Split Hero (inspired by Image 2) */}
       <div
-        className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
-          workout.warmup_done
-            ? "border-emerald-500/35 bg-emerald-500/10"
-            : warmupWarning
-              ? "border-rose-500/40 bg-rose-500/10"
-              : "border-zinc-800/80 bg-zinc-900/40"
+        className={`grid grid-cols-1 gap-4 ${
+          variant === "full" ? "lg:grid-cols-12" : ""
         }`}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <button
-            type="button"
-            onClick={() =>
-              void onUpdateWorkout({ warmup_done: !workout.warmup_done })
-            }
-            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
-              workout.warmup_done
-                ? "border-emerald-400 bg-emerald-500 text-zinc-950"
-                : "border-zinc-600 bg-zinc-950 text-transparent hover:border-emerald-400"
-            }`}
-            aria-label="Toggle warm-up completed"
+        {/* Cream Session Card */}
+        <section
+          className={`relative overflow-hidden rounded-[28px] border border-[#dfd2c3] bg-[#efe6dc] p-6 ${
+            variant === "full" ? "lg:col-span-7" : ""
+          }`}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 420 220"
+            fill="none"
+            className="pointer-events-none absolute -top-6 right-0 h-56 w-auto opacity-30"
           >
-            <Check className="h-3.5 w-3.5 stroke-[3]" />
-          </button>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-200">
-              <Flame className="h-3.5 w-3.5 text-amber-400" />
-              Warm-Up
+            <path
+              d="M20 200 C 120 10, 220 230, 320 70 C 370 -10, 410 120, 440 40"
+              stroke="#432818"
+              strokeWidth="1.2"
+            />
+          </svg>
+
+          <div className="relative space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c9b9a6] bg-[#fdfaf6]/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-[#6d5748]">
+                <Dumbbell className="h-3 w-3" />
+                {workout.day_name} Session
+              </span>
+              {variant === "compact" ? (
+                <button
+                  type="button"
+                  onClick={() => setEditMode((prev) => !prev)}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#c9b9a6] bg-[#fdfaf6]/80 px-3 py-1 text-[11px] font-semibold text-[#432818] hover:bg-white"
+                >
+                  <Pencil className="h-3 w-3" />
+                  {editMode ? "Done" : "Edit"}
+                </button>
+              ) : null}
             </div>
+
             {editMode ? (
               <input
                 type="text"
-                value={warmupDraft}
-                onChange={(e) => setWarmupDraft(e.target.value)}
+                value={focusDraft}
+                onChange={(e) => setFocusDraft(e.target.value)}
                 onBlur={() => {
-                  if (warmupDraft !== workout.warmup_notes) {
-                    void onUpdateWorkout({ warmup_notes: warmupDraft });
+                  if (
+                    focusDraft.trim() &&
+                    focusDraft.trim() !== workout.muscle_group
+                  ) {
+                    void onUpdateWorkout({ muscle_group: focusDraft.trim() });
                   }
                 }}
-                placeholder="Warm-up routine notes..."
-                className="mt-1 w-full bg-transparent text-xs text-zinc-300 placeholder:text-zinc-500 focus:outline-none"
+                aria-label="Muscle group focus"
+                className="w-full max-w-sm rounded-2xl border border-[#cbb9a4] bg-white px-3.5 py-2 text-xl font-bold text-[#2b1d14] outline-none focus:border-[#4d6b18]"
               />
-            ) : workout.warmup_notes ? (
-              <p className="truncate text-[11px] text-zinc-400">
-                {workout.warmup_notes}
-              </p>
-            ) : null}
-          </div>
-        </div>
+            ) : (
+              <h2
+                className={`${
+                  variant === "full" ? "text-3xl sm:text-4xl" : "text-2xl"
+                } font-bold tracking-tight text-[#2b1d14]`}
+              >
+                {workout.muscle_group}
+              </h2>
+            )}
 
-        <span
-          className={`shrink-0 font-mono text-xs font-semibold tabular-nums ${
-            workout.warmup_done
-              ? "text-emerald-300"
-              : warmupWarning
-                ? "text-rose-300"
-                : "text-zinc-500"
-          }`}
-        >
-          {warmupWarning && !workout.warmup_done ? "-5" : "+15"}
-        </span>
+            {/* Gym Status Pills */}
+            <div className="flex flex-wrap gap-1.5">
+              {GYM_STATUS_OPTIONS.map((opt) => {
+                const active = workout.gym_status === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() =>
+                      void onUpdateWorkout({ gym_status: opt.value })
+                    }
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      active
+                        ? opt.value === "missed"
+                          ? "bg-[#b42318] text-white"
+                          : opt.value === "attended" || opt.value === "rest"
+                            ? "bg-[#4d6b18] text-white"
+                            : "bg-[#432818] text-[#f9f5ef]"
+                        : "border border-[#cbb9a4] bg-[#fdfaf6]/70 text-[#432818] hover:bg-white"
+                    }`}
+                  >
+                    {opt.label}{" "}
+                    <span className="font-mono text-[10px] opacity-80">
+                      {opt.badge}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Warm-Up Pill Toggle */}
+            <div
+              className={`flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 ${
+                workout.warmup_done
+                  ? "border-[#c7dfb4] bg-[#eaf6e1]"
+                  : warmupWarning
+                    ? "border-[#e7b4ae] bg-[#fdf0ee]"
+                    : "border-[#dfd2c3] bg-[#fdfaf6]/80"
+              }`}
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void onUpdateWorkout({ warmup_done: !workout.warmup_done })
+                  }
+                  aria-label="Toggle warm-up completed"
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                    workout.warmup_done
+                      ? "border-[#4d6b18] bg-[#4d6b18] text-white"
+                      : "border-[#bcae9d] bg-white text-transparent hover:border-[#4d6b18]"
+                  }`}
+                >
+                  <Check className="h-3.5 w-3.5 stroke-[3]" />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2b1d14]">
+                    <Flame className="h-3.5 w-3.5 text-[#a15c1b]" />
+                    Warm-Up First
+                  </span>
+                  {editMode ? (
+                    <input
+                      type="text"
+                      value={warmupDraft}
+                      onChange={(e) => setWarmupDraft(e.target.value)}
+                      onBlur={() => {
+                        if (warmupDraft !== workout.warmup_notes) {
+                          void onUpdateWorkout({ warmup_notes: warmupDraft });
+                        }
+                      }}
+                      placeholder="Warm-up routine notes..."
+                      className="mt-0.5 w-full bg-transparent text-xs text-[#6d5748] outline-none"
+                    />
+                  ) : workout.warmup_notes ? (
+                    <p className="truncate text-[11px] text-[#6d5748]">
+                      {workout.warmup_notes}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              <span
+                className={`shrink-0 font-mono text-xs font-bold ${
+                  workout.warmup_done
+                    ? "text-[#4d6b18]"
+                    : warmupWarning
+                      ? "text-[#b42318]"
+                      : "text-[#7a6554]"
+                }`}
+              >
+                {warmupWarning && !workout.warmup_done ? "-5" : "+15"}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Rich Espresso Summary Card (inspired by right card in Image 2) */}
+        {variant === "full" ? (
+          <section className="flex flex-col justify-between gap-5 rounded-[28px] bg-[#432818] p-6 text-[#f9f5ef] shadow-sm lg:col-span-5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-widest text-[#d9cab8]">
+                  Live Progress
+                </p>
+                <p className="mt-1 font-mono text-4xl font-bold tabular-nums">
+                  {workout.completed_sets_total}
+                  <span className="text-lg font-normal text-[#c8b6a2]">
+                    /{workout.target_sets_total} sets
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditMode((prev) => {
+                    if (prev) {
+                      setShowAddForm(false);
+                    }
+                    return !prev;
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#f9f5ef] px-3.5 py-1.5 text-xs font-semibold text-[#2b1d14] hover:bg-white"
+              >
+                <Pencil className="h-3 w-3" />
+                {editMode ? "Done" : "Edit"}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-white/15 bg-white/8 px-3.5 py-2.5">
+                <p className="text-[10px] uppercase tracking-wider text-[#d9cab8]">
+                  Exercises
+                </p>
+                <p className="mt-0.5 font-mono text-xl font-bold tabular-nums">
+                  {workout.completed_exercises}/{workout.exercises.length}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/15 bg-white/8 px-3.5 py-2.5">
+                <p className="text-[10px] uppercase tracking-wider text-[#d9cab8]">
+                  Total Volume
+                </p>
+                <p className="mt-0.5 font-mono text-xl font-bold tabular-nums">
+                  {totalVolumeKg}{" "}
+                  <span className="text-xs font-normal text-[#c8b6a2]">kg</span>
+                </p>
+              </div>
+            </div>
+
+            <select
+              aria-label="Apply workout split for today"
+              value=""
+              onChange={(e) => {
+                const val = Number.parseInt(e.target.value, 10);
+                if (!Number.isNaN(val)) {
+                  void onUpdateWorkout({ apply_split_weekday: val });
+                }
+              }}
+              className="w-full rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-[#f9f5ef] outline-none focus:border-white/50"
+            >
+              <option value="" disabled className="text-[#2b1d14]">
+                Switch muscle split...
+              </option>
+              {splits.map((split) => (
+                <option
+                  key={split.weekday}
+                  value={split.weekday}
+                  className="text-[#2b1d14]"
+                >
+                  {split.day_name}: {split.muscle_group}
+                </option>
+              ))}
+            </select>
+          </section>
+        ) : null}
       </div>
 
-      {/* Ordered Exercises */}
-      <div className="space-y-2">
+      {/* Exercise Cards */}
+      <div className="space-y-3">
         {workout.exercises.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-800 px-4 py-6 text-center text-xs text-zinc-500">
-            No exercises planned yet.
+          <div className="rounded-[24px] border border-dashed border-[#d5c6b4] bg-[#fdfaf6]/60 px-4 py-8 text-center text-xs text-[#7a6554]">
+            No exercises planned yet. Click Edit to add an exercise.
           </div>
         ) : (
           workout.exercises.map((ex, index) => {
             const isCompleted = ex.status === "completed";
             const isSkipped = ex.status === "skipped";
+            const isExpanded = expandedExIds[ex.id] ?? defaultExpandSets;
+            const totalSetsToShow = Math.max(
+              ex.target_sets,
+              ...ex.set_logs.map((s) => s.set_number),
+            );
             return (
               <div
                 key={ex.id}
-                className={`rounded-xl border px-3.5 py-3 transition-colors ${
+                className={`rounded-[24px] border p-4 transition-colors ${
                   isCompleted
-                    ? "border-emerald-500/25 bg-emerald-500/6"
+                    ? "border-[#c7dfb4] bg-[#f1f9eb]"
                     : isSkipped
-                      ? "border-rose-500/25 bg-rose-500/6 opacity-80"
-                      : "border-zinc-800/80 bg-zinc-900/35"
+                      ? "border-[#e7b4ae] bg-[#fdf0ee] opacity-85"
+                      : "border-[#dfd2c3] bg-[#fdfaf6]"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="font-mono text-xs text-zinc-500 tabular-nums">
-                      {ex.position}.
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold tabular-nums ${
+                        isCompleted
+                          ? "bg-[#4d6b18] text-white"
+                          : "bg-[#efe6dc] text-[#432818]"
+                      }`}
+                    >
+                      {String(ex.position).padStart(2, "0")}
                     </span>
                     <div className="min-w-0">
                       <p
-                        className={`truncate text-sm font-medium ${
+                        className={`truncate text-sm font-bold ${
                           isSkipped
-                            ? "text-zinc-400 line-through"
-                            : "text-zinc-100"
+                            ? "text-[#8a2319] line-through"
+                            : "text-[#2b1d14]"
                         }`}
                       >
                         {ex.name}
                       </p>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-500 tabular-nums">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#725d4e] tabular-nums">
                         <span>
-                          {ex.target_sets}×{ex.target_reps}
+                          Suggested: {ex.target_sets}×{ex.target_reps}
                         </span>
                         {editMode ? (
                           <span className="inline-flex items-center gap-1">
@@ -513,11 +596,11 @@ export function WorkoutPanel({
                                   weight_kg: Math.max(0, ex.weight_kg - 2.5),
                                 })
                               }
-                              className="rounded bg-zinc-800 px-1 text-zinc-300 hover:bg-zinc-700"
+                              className="rounded-full bg-[#efe6dc] px-1.5 text-[#432818] hover:bg-[#e1d4c5]"
                             >
                               -
                             </button>
-                            <span className="text-zinc-300">
+                            <span className="font-semibold text-[#2b1d14]">
                               {ex.weight_kg} kg
                             </span>
                             <button
@@ -528,142 +611,120 @@ export function WorkoutPanel({
                                   weight_kg: ex.weight_kg + 2.5,
                                 })
                               }
-                              className="rounded bg-zinc-800 px-1 text-zinc-300 hover:bg-zinc-700"
+                              className="rounded-full bg-[#efe6dc] px-1.5 text-[#432818] hover:bg-[#e1d4c5]"
                             >
                               +
                             </button>
                           </span>
                         ) : ex.weight_kg > 0 ? (
-                          <span>{ex.weight_kg} kg</span>
+                          <span>· {ex.weight_kg} kg</span>
                         ) : null}
                         {isSkipped ? (
-                          <span className="text-rose-400">Skipped -5</span>
+                          <span className="font-semibold text-[#b42318]">
+                            Skipped -5
+                          </span>
                         ) : null}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1">
-                    {editMode ? (
-                      <>
-                        <button
-                          type="button"
-                          aria-label={`Move ${ex.name} up`}
-                          disabled={index === 0}
-                          onClick={() => void handleMove(index, -1)}
-                          className="rounded-md p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-30"
-                        >
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Move ${ex.name} down`}
-                          disabled={index === workout.exercises.length - 1}
-                          onClick={() => void handleMove(index, 1)}
-                          className="rounded-md p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-30"
-                        >
-                          <ArrowDown className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          title="Mark exercise skipped (-5 pts)"
-                          onClick={() =>
-                            void onUpdateExercise(ex.id, {
-                              status: isSkipped ? "pending" : "skipped",
-                            })
-                          }
-                          className="rounded-md p-1 text-zinc-400 hover:bg-rose-500/15 hover:text-rose-300"
-                        >
-                          {isSkipped ? (
-                            <XCircle className="h-3.5 w-3.5 text-rose-400" />
-                          ) : (
-                            <SkipForward className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete ${ex.name}`}
-                          onClick={() => void onDeleteExercise(ex.id)}
-                          className="rounded-md p-1 text-zinc-500 hover:bg-zinc-800 hover:text-rose-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </>
-                    ) : null}
-                  </div>
+                  {editMode ? (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label={`Move ${ex.name} up`}
+                        disabled={index === 0}
+                        onClick={() => void handleMove(index, -1)}
+                        className="rounded-full p-1.5 text-[#6d5748] hover:bg-[#efe6dc] disabled:opacity-30"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Move ${ex.name} down`}
+                        disabled={index === workout.exercises.length - 1}
+                        onClick={() => void handleMove(index, 1)}
+                        className="rounded-full p-1.5 text-[#6d5748] hover:bg-[#efe6dc] disabled:opacity-30"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Mark exercise skipped (-5 pts)"
+                        onClick={() =>
+                          void onUpdateExercise(ex.id, {
+                            status: isSkipped ? "pending" : "skipped",
+                          })
+                        }
+                        className="rounded-full p-1.5 text-[#6d5748] hover:bg-[#fdf0ee] hover:text-[#b42318]"
+                      >
+                        {isSkipped ? (
+                          <XCircle className="h-3.5 w-3.5 text-[#b42318]" />
+                        ) : (
+                          <SkipForward className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${ex.name}`}
+                        onClick={() => void onDeleteExercise(ex.id)}
+                        className="rounded-full p-1.5 text-[#9c8776] hover:bg-[#fdf0ee] hover:text-[#b42318]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
 
                 {/* Set Pills */}
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  {Array.from(
-                    {
-                      length: Math.max(
-                        ex.target_sets,
-                        ...ex.set_logs.map((s) => s.set_number),
-                      ),
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  {Array.from({ length: totalSetsToShow }, (_, i) => i + 1).map(
+                    (setNum) => {
+                      const log = ex.set_logs.find(
+                        (s) => s.set_number === setNum,
+                      );
+                      const done = log
+                        ? log.completed
+                        : ex.completed_sets >= setNum;
+                      return (
+                        <button
+                          key={setNum}
+                          type="button"
+                          onClick={() => void handleSetClick(ex, setNum)}
+                          className={`inline-flex h-7 items-center gap-1 rounded-full border px-3 font-mono text-xs font-semibold tabular-nums transition-colors ${
+                            done
+                              ? "border-[#4d6b18] bg-[#4d6b18] text-white"
+                              : "border-[#d5c6b4] bg-white text-[#432818] hover:border-[#432818]"
+                          }`}
+                        >
+                          {done ? (
+                            <Check className="h-3 w-3 stroke-[3]" />
+                          ) : null}
+                          <span>S{setNum}</span>
+                          {log && log.actual_reps > 0 ? (
+                            <span className="text-[10px] opacity-85">
+                              {log.actual_reps}
+                              {log.actual_weight_kg > 0
+                                ? `×${log.actual_weight_kg}`
+                                : "r"}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
                     },
-                    (_, idx) => idx + 1,
-                  ).map((setNum) => {
-                    const log = ex.set_logs.find(
-                      (s) => s.set_number === setNum,
-                    );
-                    const done = log
-                      ? log.completed
-                      : ex.completed_sets >= setNum;
-                    return (
-                      <button
-                        key={setNum}
-                        type="button"
-                        onClick={() => void handleSetClick(ex, setNum)}
-                        title={
-                          log
-                            ? `Set ${setNum}: ${log.actual_reps} reps × ${log.actual_weight_kg} kg`
-                            : `Toggle set ${setNum}`
-                        }
-                        className={`inline-flex h-7 min-w-10 items-center justify-center gap-1 rounded-lg border px-2 font-mono text-xs font-medium tabular-nums transition-colors ${
-                          done
-                            ? "border-emerald-400/40 bg-emerald-500 text-zinc-950"
-                            : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-sky-400/60 hover:text-zinc-200"
-                        }`}
-                      >
-                        {done ? <Check className="h-3 w-3 stroke-[3]" /> : null}
-                        <span>S{setNum}</span>
-                        {log && log.actual_reps > 0 ? (
-                          <span className="text-[10px] opacity-80">
-                            {log.actual_reps}
-                            {log.actual_weight_kg > 0
-                              ? `×${log.actual_weight_kg}`
-                              : "r"}
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                  {editMode ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void onUpdateExercise(ex.id, {
-                          target_sets: Math.min(20, ex.target_sets + 1),
-                        })
-                      }
-                      className="inline-flex h-7 items-center rounded-lg border border-dashed border-zinc-700 px-2 text-[11px] text-zinc-400 hover:text-zinc-200"
-                    >
-                      + Set
-                    </button>
-                  ) : null}
+                  )}
                   <button
                     type="button"
                     onClick={() =>
                       setExpandedExIds((prev) => ({
                         ...prev,
-                        [ex.id]: !(prev[ex.id] ?? defaultExpandSets),
+                        [ex.id]: !isExpanded,
                       }))
                     }
-                    className="ml-auto inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950/60 px-2 py-1 text-xs font-medium text-zinc-300 hover:border-sky-400/50 hover:text-sky-300"
+                    className="ml-auto inline-flex items-center gap-1 rounded-full border border-[#c9b9a6] bg-[#efe6dc]/70 px-3 py-1 text-xs font-semibold text-[#432818] hover:bg-[#efe6dc]"
                   >
                     Log sets
-                    {(expandedExIds[ex.id] ?? defaultExpandSets) ? (
+                    {isExpanded ? (
                       <ChevronUp className="h-3 w-3" />
                     ) : (
                       <ChevronDown className="h-3 w-3" />
@@ -676,20 +737,20 @@ export function WorkoutPanel({
                         status: isCompleted ? "pending" : "completed",
                       })
                     }
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                       isCompleted
-                        ? "bg-emerald-500/15 text-emerald-300"
-                        : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                        ? "bg-[#432818] text-[#f9f5ef]"
+                        : "text-[#6d5748] hover:bg-[#efe6dc] hover:text-[#2b1d14]"
                     }`}
                   >
                     {isCompleted ? "Done" : "Mark done"}
                   </button>
                 </div>
 
-                {/* Per-set Actual Reps & Weight Logger */}
-                {(expandedExIds[ex.id] ?? defaultExpandSets) ? (
-                  <div className="mt-3 space-y-1.5 border-t border-zinc-800/70 pt-3">
-                    <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                {/* Actual Per-Set Input Rows */}
+                {isExpanded ? (
+                  <div className="mt-3 space-y-2 border-t border-[#e4d9cc] pt-3">
+                    <div className="flex items-center justify-between text-[11px] font-medium text-[#725d4e]">
                       <span>
                         Suggested: {ex.target_sets} sets × {ex.target_reps}
                         {ex.weight_kg > 0 ? ` @ ${ex.weight_kg} kg` : ""}
@@ -701,20 +762,15 @@ export function WorkoutPanel({
                             target_sets: Math.min(20, ex.target_sets + 1),
                           })
                         }
-                        className="inline-flex items-center gap-0.5 text-sky-400 hover:text-sky-300"
+                        className="inline-flex items-center gap-0.5 font-semibold text-[#4d6b18] hover:underline"
                       >
                         <Plus className="h-3 w-3" />
                         Add set
                       </button>
                     </div>
                     {Array.from(
-                      {
-                        length: Math.max(
-                          ex.target_sets,
-                          ...ex.set_logs.map((s) => s.set_number),
-                        ),
-                      },
-                      (_, idx) => idx + 1,
+                      { length: totalSetsToShow },
+                      (_, i) => i + 1,
                     ).map((setNum) => (
                       <SetLogRow
                         key={`${ex.id}-${setNum}`}
@@ -732,11 +788,12 @@ export function WorkoutPanel({
         )}
       </div>
 
+      {/* Add Exercise Form */}
       {editMode || showAddForm ? (
         showAddForm ? (
           <form
             onSubmit={(e) => void handleCreateExercise(e)}
-            className="grid grid-cols-2 gap-2 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3 sm:grid-cols-6"
+            className="grid grid-cols-2 gap-2.5 rounded-[24px] border border-[#dfd2c3] bg-[#fdfaf6] p-4 sm:grid-cols-6"
           >
             <input
               type="text"
@@ -744,14 +801,14 @@ export function WorkoutPanel({
               value={exName}
               onChange={(e) => setExName(e.target.value)}
               placeholder="Exercise name"
-              className="col-span-2 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-sky-400"
+              className="col-span-2 rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 text-xs text-[#2b1d14] outline-none focus:border-[#4d6b18]"
             />
             <input
               type="text"
               value={exTag}
               onChange={(e) => setExTag(e.target.value)}
               placeholder="Muscle"
-              className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-sky-400"
+              className="rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 text-xs text-[#2b1d14] outline-none focus:border-[#4d6b18]"
             />
             <input
               type="number"
@@ -762,14 +819,14 @@ export function WorkoutPanel({
                 setExSets(Number.parseInt(e.target.value, 10) || 1)
               }
               aria-label="Target sets"
-              className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-sky-400"
+              className="rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 font-mono text-xs text-[#2b1d14]"
             />
             <input
               type="text"
               value={exReps}
               onChange={(e) => setExReps(e.target.value)}
               placeholder="8-12"
-              className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-sky-400"
+              className="rounded-xl border border-[#dfd2c3] bg-white px-3 py-2 font-mono text-xs text-[#2b1d14]"
             />
             <div className="flex gap-1.5">
               <input
@@ -781,12 +838,12 @@ export function WorkoutPanel({
                   setExWeight(Number.parseFloat(e.target.value) || 0)
                 }
                 aria-label="Weight kg"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-100 outline-none focus:border-sky-400"
+                className="w-full rounded-xl border border-[#dfd2c3] bg-white px-2.5 py-2 font-mono text-xs text-[#2b1d14]"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="shrink-0 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-sky-400 disabled:opacity-50"
+                className="shrink-0 rounded-full bg-[#4d6b18] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3a5211] disabled:opacity-50"
               >
                 Add
               </button>
@@ -796,13 +853,13 @@ export function WorkoutPanel({
           <button
             type="button"
             onClick={() => setShowAddForm(true)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-zinc-800 py-2 text-xs text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-dashed border-[#c9b9a6] py-2.5 text-xs font-semibold text-[#6d5748] hover:border-[#432818] hover:text-[#2b1d14]"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Exercise
           </button>
         )
       ) : null}
-    </section>
+    </div>
   );
 }
