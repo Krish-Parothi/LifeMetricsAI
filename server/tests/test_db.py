@@ -51,3 +51,45 @@ def test_ensure_daily_log_clones_monday_chest_exercises(tmp_path: Path) -> None:
     assert exercises[0]["position"] == 1
     assert exercises[3]["name"] == "Straight-Bar Cable Pushdown"
     assert exercises[5]["name"] == "EZ-Bar Skull Crusher"
+
+
+def test_wednesday_and_saturday_legs_shoulders_order(tmp_path: Path) -> None:
+    db_path = tmp_path / "test.db"
+    init_db(db_path)
+
+    with db_session(db_path) as conn:
+        wed = conn.execute(
+            "SELECT name FROM split_exercises WHERE weekday = 2 ORDER BY position"
+        ).fetchall()
+        sat = conn.execute(
+            "SELECT name FROM split_exercises WHERE weekday = 5 ORDER BY position"
+        ).fetchall()
+
+    wed_names = [row["name"] for row in wed]
+    sat_names = [row["name"] for row in sat]
+
+    assert wed_names[:5] == [
+        "Leg Press",
+        "Hamstring Curl",
+        "Hip Adductor (Inner Thigh)",
+        "Hip Abductor (Outer Hips)",
+        "Standing Calf Raises",
+    ]
+    assert wed_names[5:] == [
+        "Shoulder Press",
+        "Lateral Raises",
+        "Reverse Pec-Dec Fly",
+        "Shrugs",
+    ]
+    assert sat_names[:4] == [
+        "Shoulder Press",
+        "Lateral Raises",
+        "Reverse Pec-Dec Fly",
+        "Shrugs",
+    ]
+    assert sat_names[4:] == [
+        "Leg Extension (Quadriceps)",
+        "Hamstring Curl",
+        "Hip Thrust / Glute Bridge",
+        "Standing Calf Raises",
+    ]
