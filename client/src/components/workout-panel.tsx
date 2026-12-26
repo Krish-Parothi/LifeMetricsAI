@@ -93,13 +93,15 @@ function parseDefaultReps(targetReps: string): number {
 function SetLogRow({
   exercise,
   setNumber,
+  canRemoveSet,
   onSaveSet,
-  onDeleteSet,
+  onRemoveSet,
 }: {
   exercise: DailyExercise;
   setNumber: number;
+  canRemoveSet: boolean;
   onSaveSet: WorkoutPanelProps["onSaveSet"];
-  onDeleteSet: WorkoutPanelProps["onDeleteSet"];
+  onRemoveSet: () => Promise<void>;
 }) {
   const existing = exercise.set_logs.find((s) => s.set_number === setNumber);
   const [reps, setReps] = useState<string>(
@@ -189,7 +191,7 @@ function SetLogRow({
 
   return (
     <div
-      className={`space-y-2 rounded-2xl border px-3.5 py-2 text-xs ${
+      className={`group space-y-2 rounded-2xl border px-3.5 py-2 text-xs ${
         isSaved
           ? isDropSet
             ? "border-[#dfbe9b] bg-[#fbf2e6]"
@@ -255,14 +257,15 @@ function SetLogRow({
             <Check className="h-3 w-3 stroke-[3]" />
             {isSaved ? "Saved" : "Save"}
           </button>
-          {existing ? (
+          {canRemoveSet || existing ? (
             <button
               type="button"
-              aria-label={`Clear ${exercise.name} set ${setNumber}`}
-              onClick={() => void onDeleteSet(exercise.id, setNumber)}
-              className="rounded-full p-1 text-[#9c8776] hover:bg-[#fdf0ee] hover:text-[#b42318]"
+              aria-label={`Delete ${exercise.name} set ${setNumber}`}
+              title="Delete set"
+              onClick={() => void onRemoveSet()}
+              className="rounded-full p-1.5 text-[#9c8776] opacity-0 transition-all hover:bg-[#fdf0ee] hover:text-[#b42318] focus:opacity-100 group-hover:opacity-100"
             >
-              <X className="h-3.5 w-3.5" />
+              <Trash2 className="h-3.5 w-3.5" />
             </button>
           ) : null}
         </div>
@@ -985,15 +988,33 @@ export function WorkoutPanel({
                     {Array.from(
                       { length: totalSetsToShow },
                       (_, i) => i + 1,
-                    ).map((setNum) => (
-                      <SetLogRow
-                        key={`${ex.id}-${setNum}`}
-                        exercise={ex}
-                        setNumber={setNum}
-                        onSaveSet={onSaveSet}
-                        onDeleteSet={onDeleteSet}
-                      />
-                    ))}
+                    ).map((setNum) => {
+                      const setLog = ex.set_logs.find(
+                        (s) => s.set_number === setNum,
+                      );
+                      return (
+                        <SetLogRow
+                          key={`${ex.id}-${setNum}`}
+                          exercise={ex}
+                          setNumber={setNum}
+                          canRemoveSet={totalSetsToShow > 1}
+                          onSaveSet={onSaveSet}
+                          onRemoveSet={async () => {
+                            if (setLog) {
+                              await onDeleteSet(ex.id, setNum);
+                            }
+                            if (
+                              totalSetsToShow > 1 &&
+                              (setNum >= ex.target_sets || !setLog)
+                            ) {
+                              await onUpdateExercise(ex.id, {
+                                target_sets: Math.max(1, ex.target_sets - 1),
+                              });
+                            }
+                          }}
+                        />
+                      );
+                    })}
                   </div>
                 ) : null}
               </div>
