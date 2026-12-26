@@ -31,6 +31,96 @@ interface NutritionPanelProps {
   variant?: "full" | "compact";
 }
 
+const MOST_COMMON_FOODS: ReadonlyArray<{
+  label: string;
+  solid?: boolean;
+  meal_type: MealType;
+  name: string;
+  calories_kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  fiber_g: number;
+  water_ml: number;
+  micronutrients: string;
+}> = [
+  {
+    label: "200g Curd · 7g P",
+    solid: true,
+    meal_type: "snack",
+    name: "200g Curd (Dahi)",
+    calories_kcal: 120,
+    protein_g: 7,
+    carbs_g: 9,
+    fat_g: 6,
+    fiber_g: 0,
+    water_ml: 0,
+    micronutrients: "Calcium, Probiotics, B12",
+  },
+  {
+    label: "4 Boiled Eggs · 25g P",
+    meal_type: "breakfast",
+    name: "4 Boiled Eggs",
+    calories_kcal: 310,
+    protein_g: 25,
+    carbs_g: 2,
+    fat_g: 21,
+    fiber_g: 0,
+    water_ml: 0,
+    micronutrients: "Choline, Vitamin D, B12, Selenium",
+  },
+  {
+    label: "100g Paneer · 18g P",
+    solid: true,
+    meal_type: "lunch",
+    name: "100g Paneer",
+    calories_kcal: 265,
+    protein_g: 18,
+    carbs_g: 4,
+    fat_g: 20,
+    fiber_g: 0,
+    water_ml: 0,
+    micronutrients: "Calcium, Phosphorus, B12",
+  },
+  {
+    label: "50g Chana Sattu · 10.5g P",
+    meal_type: "shake",
+    name: "50g Chana Sattu",
+    calories_kcal: 190,
+    protein_g: 10.5,
+    carbs_g: 31,
+    fat_g: 2.5,
+    fiber_g: 7,
+    water_ml: 0,
+    micronutrients: "Iron, Magnesium, Potassium",
+  },
+  {
+    label: "50g Soya Chunks · 26g P",
+    solid: true,
+    meal_type: "dinner",
+    name: "50g Soya Chunks (dry)",
+    calories_kcal: 172,
+    protein_g: 26,
+    carbs_g: 16.5,
+    fat_g: 0.3,
+    fiber_g: 6.5,
+    water_ml: 0,
+    micronutrients: "Iron, Calcium, Folate",
+  },
+  {
+    label: "500ml Milk · 16g P",
+    meal_type: "shake",
+    name: "500ml Milk",
+    calories_kcal: 300,
+    protein_g: 16,
+    carbs_g: 24,
+    fat_g: 15,
+    fiber_g: 0,
+    water_ml: 500,
+    micronutrients: "Calcium, Vitamin B12, D",
+  },
+];
+
 function MacroTile({
   label,
   value,
@@ -217,7 +307,7 @@ export function NutritionPanel({
               </h2>
               <p className="mt-1.5 max-w-md text-xs leading-5 text-[#6d5748] sm:text-sm">
                 {remainingProtein > 0
-                  ? `${remainingProtein}g protein left to hit today's goal. Use Log Custom Meal to track what you eat.`
+                  ? `${remainingProtein}g protein left to hit today's goal. Tap your most common foods or log a custom meal.`
                   : "You hit today's daily protein goal. Keep hydrating and hit your fiber target."}
               </p>
             </div>
@@ -240,6 +330,42 @@ export function NutritionPanel({
                 <Settings2 className="h-3.5 w-3.5" />
                 Daily Targets
               </button>
+            </div>
+
+            {/* Most Common Quick-Add Foods */}
+            <div className="space-y-1.5 pt-1">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-[#7a6554]">
+                Most Common
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {MOST_COMMON_FOODS.map((food) => (
+                  <button
+                    key={food.label}
+                    type="button"
+                    onClick={() =>
+                      void onAddMeal({
+                        meal_type: food.meal_type,
+                        name: food.name,
+                        calories_kcal: food.calories_kcal,
+                        protein_g: food.protein_g,
+                        carbs_g: food.carbs_g,
+                        fat_g: food.fat_g,
+                        fiber_g: food.fiber_g,
+                        water_ml: food.water_ml,
+                        micronutrients: food.micronutrients,
+                      })
+                    }
+                    className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-medium transition-transform hover:-translate-y-0.5 ${
+                      food.solid
+                        ? "bg-[#432818] text-[#f9f5ef] hover:bg-[#2b1a10]"
+                        : "border border-[#cbb9a4] bg-[#fdfaf6]/75 text-[#432818] hover:bg-white"
+                    }`}
+                  >
+                    <Plus className="h-3 w-3 opacity-80" />
+                    {food.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
