@@ -163,10 +163,10 @@ _DEFAULT_SPLITS: list[tuple[int, str, str, int, str, str]] = [
     (
         4,
         "Friday",
-        "Arms & Upper Pump",
+        "Back & Biceps",
         0,
-        "Light cable curls & pushdowns x 20 reps to warm elbows",
-        "High rep superset finish.",
+        "5 min rower + scapular pull-ups + band pull-aparts",
+        "Heavy rows and controlled bicep work to close the week.",
     ),
     (
         5,
@@ -213,11 +213,14 @@ _DEFAULT_EXERCISES: list[tuple[int, int, str, str, int, str, float]] = [
     (3, 2, "Cable Lateral Raises", "Side Delts", 4, "12-15", 10.0),
     (3, 3, "Reverse Pec Deck", "Rear Delts", 3, "12-15", 40.0),
     (3, 4, "Dumbbell Shrugs", "Traps", 3, "12-15", 32.0),
-    # Friday - Arms & Upper Pump
-    (4, 1, "Close-Grip Bench Press", "Triceps", 3, "8-10", 65.0),
-    (4, 2, "EZ-Bar Preacher Curl", "Biceps", 3, "10-12", 30.0),
-    (4, 3, "Cable Tricep Pushdown", "Triceps", 3, "12-15", 30.0),
-    (4, 4, "Hammer Curls", "Brachialis", 3, "10-12", 16.0),
+    # Friday - Back & Biceps
+    (4, 1, "Lat Pulldown", "Lats", 4, "8-12", 45.0),
+    (4, 2, "Seated Cable Row", "Mid Back", 4, "8-12", 45.0),
+    (4, 3, "Barbell Bent-Over Row", "Mid Back", 4, "8-10", 60.0),
+    (4, 4, "Iso-Lateral Row Machine", "Lats / Mid Back", 3, "10-12", 40.0),
+    (4, 5, "Barbell / EZ-Bar Bicep Curl", "Biceps", 3, "8-12", 25.0),
+    (4, 6, "Hammer Curls", "Brachialis", 3, "10-12", 14.0),
+    (4, 7, "Preacher Curls", "Biceps", 3, "10-12", 22.5),
     # Saturday - Conditioning & Core
     (5, 1, "Incline Treadmill Sprint Intervals", "Conditioning", 6, "30s/60s", 0.0),
     (5, 2, "Kettlebell Swings", "Posterior Chain", 4, "15-20", 20.0),
