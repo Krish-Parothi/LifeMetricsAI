@@ -125,6 +125,26 @@ GymStatus = Literal["planned", "attended", "rest", "missed"]
 ExerciseStatus = Literal["pending", "completed", "skipped"]
 
 
+class DropSetEntryOut(BaseModel):
+    """One reduced-weight sub-entry inside a drop set."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    drop_order: int
+    actual_reps: int
+    actual_weight_kg: float
+
+
+class DropSetEntryIn(BaseModel):
+    """Create or replace a reduced-weight drop entry inside a drop set."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    actual_reps: int = Field(ge=0, le=500)
+    actual_weight_kg: float = Field(default=0.0, ge=0.0, le=1000.0)
+
+
 class ExerciseSetLogOut(BaseModel):
     """Actual reps and weight logged for one specific set."""
 
@@ -135,16 +155,20 @@ class ExerciseSetLogOut(BaseModel):
     actual_reps: int
     actual_weight_kg: float
     completed: bool
+    is_drop_set: bool = False
+    drops: list[DropSetEntryOut] = Field(default_factory=list)
 
 
 class ExerciseSetLogUpsert(BaseModel):
-    """Save actual reps and weight for a specific set."""
+    """Save actual reps, weight, and optional drop-set weight reductions for a set."""
 
     model_config = ConfigDict(extra="forbid")
 
     actual_reps: int = Field(ge=0, le=500)
     actual_weight_kg: float = Field(default=0.0, ge=0.0, le=1000.0)
     completed: bool = True
+    is_drop_set: bool = False
+    drops: list[DropSetEntryIn] | None = Field(default=None, max_length=20)
 
 
 class WorkoutHistoryItemOut(BaseModel):
