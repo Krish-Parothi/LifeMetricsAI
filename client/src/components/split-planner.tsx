@@ -16,6 +16,7 @@ import type { SplitExercise, WeeklySplit } from "@/lib/types";
 interface SplitPlannerProps {
   splits: WeeklySplit[];
   selectedDateLabel: string;
+  initialWeekday?: number;
   onUpdateSplit: (
     weekday: number,
     payload: {
@@ -65,6 +66,7 @@ const MUSCLE_PRESETS = [
 export function SplitPlanner({
   splits,
   selectedDateLabel,
+  initialWeekday = 0,
   onUpdateSplit,
   onAddSplitExercise,
   onUpdateSplitExercise,
@@ -72,7 +74,7 @@ export function SplitPlanner({
   onReorderSplitExercises,
   onApplyToSelectedDate,
 }: SplitPlannerProps) {
-  const [activeWeekday, setActiveWeekday] = useState(0);
+  const [activeWeekday, setActiveWeekday] = useState(initialWeekday);
   const current = splits[activeWeekday] ?? splits[0];
 
   const [muscleDraft, setMuscleDraft] = useState(current?.muscle_group ?? "");
