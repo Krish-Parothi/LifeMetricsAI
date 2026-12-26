@@ -31,7 +31,7 @@ interface NutritionPanelProps {
   variant?: "full" | "compact";
 }
 
-const MEAL_PRESETS: ReadonlyArray<{
+const MOST_COMMON_FOODS: ReadonlyArray<{
   label: string;
   solid?: boolean;
   meal_type: MealType;
@@ -45,79 +45,79 @@ const MEAL_PRESETS: ReadonlyArray<{
   micronutrients: string;
 }> = [
   {
-    label: "Whey Shake · 30g P",
+    label: "200g Curd · 7g P",
     solid: true,
-    meal_type: "shake",
-    name: "Whey Isolate Shake",
-    calories_kcal: 140,
-    protein_g: 30,
-    carbs_g: 2,
-    fat_g: 1,
+    meal_type: "snack",
+    name: "200g Curd (Dahi)",
+    calories_kcal: 120,
+    protein_g: 7,
+    carbs_g: 9,
+    fat_g: 6,
     fiber_g: 0,
-    water_ml: 350,
-    micronutrients: "BCAAs",
-  },
-  {
-    label: "Chicken & Rice · 48g P",
-    meal_type: "lunch",
-    name: "Grilled Chicken Breast & Basmati Rice",
-    calories_kcal: 520,
-    protein_g: 48,
-    carbs_g: 56,
-    fat_g: 7,
-    fiber_g: 3,
     water_ml: 0,
-    micronutrients: "B6, Niacin, Potassium",
+    micronutrients: "Calcium, Probiotics, B12",
   },
   {
-    label: "4 Eggs + Oats · 34g P",
-    solid: true,
+    label: "4 Boiled Eggs · 25g P",
     meal_type: "breakfast",
-    name: "4 Whole Eggs + Rolled Oats",
-    calories_kcal: 490,
-    protein_g: 34,
-    carbs_g: 38,
+    name: "4 Boiled Eggs",
+    calories_kcal: 310,
+    protein_g: 25,
+    carbs_g: 2,
     fat_g: 21,
-    fiber_g: 6,
+    fiber_g: 0,
     water_ml: 0,
-    micronutrients: "Choline, Vitamin D, Iron",
+    micronutrients: "Choline, Vitamin D, B12, Selenium",
   },
   {
-    label: "Paneer Bowl · 32g P",
+    label: "100g Paneer · 18g P",
+    solid: true,
+    meal_type: "lunch",
+    name: "100g Paneer",
+    calories_kcal: 265,
+    protein_g: 18,
+    carbs_g: 4,
+    fat_g: 20,
+    fiber_g: 0,
+    water_ml: 0,
+    micronutrients: "Calcium, Phosphorus, B12",
+  },
+  {
+    label: "50g Chana Sattu · 10.5g P",
+    meal_type: "shake",
+    name: "50g Chana Sattu",
+    calories_kcal: 190,
+    protein_g: 10.5,
+    carbs_g: 31,
+    fat_g: 2.5,
+    fiber_g: 7,
+    water_ml: 0,
+    micronutrients: "Iron, Magnesium, Potassium",
+  },
+  {
+    label: "50g Soya Chunks · 26g P",
+    solid: true,
     meal_type: "dinner",
-    name: "High-Protein Paneer & Veggies Bowl",
-    calories_kcal: 480,
-    protein_g: 32,
-    carbs_g: 28,
-    fat_g: 22,
-    fiber_g: 8,
+    name: "50g Soya Chunks (dry)",
+    calories_kcal: 172,
+    protein_g: 26,
+    carbs_g: 16.5,
+    fat_g: 0.3,
+    fiber_g: 6.5,
     water_ml: 0,
-    micronutrients: "Calcium, Magnesium, Fiber",
+    micronutrients: "Iron, Calcium, Folate",
   },
   {
-    label: "+500ml Water",
-    meal_type: "supplement",
-    name: "Hydration 500ml",
-    calories_kcal: 0,
-    protein_g: 0,
-    carbs_g: 0,
-    fat_g: 0,
+    label: "500ml Milk · 16g P",
+    meal_type: "shake",
+    name: "500ml Milk",
+    calories_kcal: 300,
+    protein_g: 16,
+    carbs_g: 24,
+    fat_g: 15,
     fiber_g: 0,
     water_ml: 500,
-    micronutrients: "Electrolytes",
-  },
-  {
-    label: "Creatine + Multi",
-    solid: true,
-    meal_type: "supplement",
-    name: "Creatine Monohydrate 5g + Multivitamin",
-    calories_kcal: 0,
-    protein_g: 0,
-    carbs_g: 0,
-    fat_g: 0,
-    fiber_g: 0,
-    water_ml: 300,
-    micronutrients: "Creatine 5g, Zinc, Vit D3, Omega-3",
+    micronutrients: "Calcium, Vitamin B12, D",
   },
 ];
 
@@ -307,7 +307,7 @@ export function NutritionPanel({
               </h2>
               <p className="mt-1.5 max-w-md text-xs leading-5 text-[#6d5748] sm:text-sm">
                 {remainingProtein > 0
-                  ? `${remainingProtein}g protein left to hit today's goal. Tap any fuel pill below to log instantly.`
+                  ? `${remainingProtein}g protein left to hit today's goal. Tap your most common foods or log a custom meal.`
                   : "You hit today's daily protein goal. Keep hydrating and hit your fiber target."}
               </p>
             </div>
@@ -332,37 +332,40 @@ export function NutritionPanel({
               </button>
             </div>
 
-            {/* Quick-Add Fuel Pills (alternating solid & outlined like Image 1) */}
-            <div className="flex flex-wrap gap-2 pt-1">
-              {MEAL_PRESETS.slice(0, variant === "full" ? 6 : 4).map(
-                (preset) => (
+            {/* Most Common Quick-Add Foods */}
+            <div className="space-y-1.5 pt-1">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-[#7a6554]">
+                Most Common
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {MOST_COMMON_FOODS.map((food) => (
                   <button
-                    key={preset.label}
+                    key={food.label}
                     type="button"
                     onClick={() =>
                       void onAddMeal({
-                        meal_type: preset.meal_type,
-                        name: preset.name,
-                        calories_kcal: preset.calories_kcal,
-                        protein_g: preset.protein_g,
-                        carbs_g: preset.carbs_g,
-                        fat_g: preset.fat_g,
-                        fiber_g: preset.fiber_g,
-                        water_ml: preset.water_ml,
-                        micronutrients: preset.micronutrients,
+                        meal_type: food.meal_type,
+                        name: food.name,
+                        calories_kcal: food.calories_kcal,
+                        protein_g: food.protein_g,
+                        carbs_g: food.carbs_g,
+                        fat_g: food.fat_g,
+                        fiber_g: food.fiber_g,
+                        water_ml: food.water_ml,
+                        micronutrients: food.micronutrients,
                       })
                     }
                     className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-medium transition-transform hover:-translate-y-0.5 ${
-                      preset.solid
+                      food.solid
                         ? "bg-[#432818] text-[#f9f5ef] hover:bg-[#2b1a10]"
                         : "border border-[#cbb9a4] bg-[#fdfaf6]/75 text-[#432818] hover:bg-white"
                     }`}
                   >
                     <Plus className="h-3 w-3 opacity-80" />
-                    {preset.label}
+                    {food.label}
                   </button>
-                ),
-              )}
+                ))}
+              </div>
             </div>
           </div>
 
@@ -669,7 +672,7 @@ export function NutritionPanel({
         </div>
         {nutrition.entries.length === 0 ? (
           <div className="rounded-[24px] border border-dashed border-[#d5c6b4] bg-[#fdfaf6]/60 py-8 text-center text-xs text-[#7a6554]">
-            No meals logged yet today. Tap a fuel pill above to get started.
+            No meals logged yet today. Click Log Custom Meal above to add one.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-2.5">
