@@ -171,10 +171,10 @@ _DEFAULT_SPLITS: list[tuple[int, str, str, int, str, str]] = [
     (
         5,
         "Saturday",
-        "Conditioning & Core",
+        "Shoulders & Legs",
         0,
-        "Dynamic leg swings + jump rope 3 min",
-        "Zone 2 + HIIT intervals and core stability.",
+        "Arm circles + external rotations + hip mobility + leg swings",
+        "Shoulders first, then quads, hamstrings, glutes, and calves.",
     ),
     (
         6,
@@ -225,10 +225,15 @@ _DEFAULT_EXERCISES: list[tuple[int, int, str, str, int, str, float]] = [
     (4, 5, "Barbell / EZ-Bar Bicep Curl", "Biceps", 3, "8-12", 25.0),
     (4, 6, "Hammer Curls", "Brachialis", 3, "10-12", 14.0),
     (4, 7, "Preacher Curls", "Biceps", 3, "10-12", 22.5),
-    # Saturday - Conditioning & Core
-    (5, 1, "Incline Treadmill Sprint Intervals", "Conditioning", 6, "30s/60s", 0.0),
-    (5, 2, "Kettlebell Swings", "Posterior Chain", 4, "15-20", 20.0),
-    (5, 3, "Ab Wheel Rollouts", "Core", 3, "12", 0.0),
+    # Saturday - Shoulders & Legs (Shoulders first, then Legs)
+    (5, 1, "Shoulder Press", "Front Delts", 5, "10-12", 20.0),
+    (5, 2, "Lateral Raises", "Lateral Delts", 5, "10-12", 20.0),
+    (5, 3, "Reverse Pec-Dec Fly", "Rear Delts", 5, "10-15", 20.0),
+    (5, 4, "Shrugs", "Shrug Muscle", 3, "15-30", 20.0),
+    (5, 5, "Leg Extension (Quadriceps)", "Quadriceps", 4, "10-12", 50.0),
+    (5, 6, "Hamstring Curl", "Hamstrings", 3, "10-12", 40.0),
+    (5, 7, "Hip Thrust / Glute Bridge", "Glutes", 3, "10-12", 60.0),
+    (5, 8, "Standing Calf Raises", "Calves", 4, "12-15", 50.0),
     # Sunday - Recovery
     (6, 1, "Mobility & Thoracic Stretch Flow", "Mobility", 2, "10 min", 0.0),
 ]
