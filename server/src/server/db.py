@@ -147,10 +147,10 @@ _DEFAULT_SPLITS: list[tuple[int, str, str, int, str, str]] = [
     (
         2,
         "Wednesday",
-        "Legs & Core",
+        "Legs & Shoulders",
         0,
-        "5 min bike + hip 90/90s + goblet squat hold + ankle mobility",
-        "Brace hard on squats and hinge clean on RDLs.",
+        "5 min bike + hip 90/90s + ankle mobility + shoulder dislocates",
+        "Legs first, then shoulders with controlled reps.",
     ),
     (
         3,
@@ -202,12 +202,16 @@ _DEFAULT_EXERCISES: list[tuple[int, int, str, str, int, str, float]] = [
     (1, 5, "Barbell / EZ-Bar Bicep Curl", "Biceps", 3, "8-12", 25.0),
     (1, 6, "Hammer Curls", "Brachialis", 3, "10-12", 14.0),
     (1, 7, "Preacher Curls", "Biceps", 3, "10-12", 22.5),
-    # Wednesday - Legs & Core
-    (2, 1, "Barbell Back Squat", "Quads", 4, "6-8", 100.0),
-    (2, 2, "Romanian Deadlift", "Hamstrings", 4, "8-10", 90.0),
-    (2, 3, "Walking Lunges", "Glutes / Quads", 3, "12/leg", 20.0),
-    (2, 4, "Standing Calf Raises", "Calves", 4, "12-15", 60.0),
-    (2, 5, "Hanging Leg Raises", "Core", 3, "12-15", 0.0),
+    # Wednesday - Legs & Shoulders (Legs first, then Shoulders)
+    (2, 1, "Leg Press", "Quads / Legs", 4, "8-12", 120.0),
+    (2, 2, "Hamstring Curl", "Hamstrings", 3, "10-12", 40.0),
+    (2, 3, "Hip Adductor (Inner Thigh)", "Adductors", 3, "12-15", 40.0),
+    (2, 4, "Hip Abductor (Outer Hips)", "Abductors", 3, "12-15", 40.0),
+    (2, 5, "Standing Calf Raises", "Calves", 4, "12-15", 50.0),
+    (2, 6, "Shoulder Press", "Front Delts", 5, "10-12", 20.0),
+    (2, 7, "Lateral Raises", "Lateral Delts", 5, "10-12", 20.0),
+    (2, 8, "Reverse Pec-Dec Fly", "Rear Delts", 5, "10-15", 20.0),
+    (2, 9, "Shrugs", "Shrug Muscle", 3, "15-30", 20.0),
     # Thursday - Shoulders & Traps
     (3, 1, "Seated Overhead Dumbbell Press", "Front Delts", 4, "8-10", 26.0),
     (3, 2, "Cable Lateral Raises", "Side Delts", 4, "12-15", 10.0),
