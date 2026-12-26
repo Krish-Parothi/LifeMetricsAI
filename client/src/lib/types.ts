@@ -30,12 +30,21 @@ export interface WeeklySplit {
   exercises: SplitExercise[];
 }
 
+export interface DropSetEntry {
+  id?: number;
+  drop_order?: number;
+  actual_reps: number;
+  actual_weight_kg: number;
+}
+
 export interface ExerciseSetLog {
   id: number;
   set_number: number;
   actual_reps: number;
   actual_weight_kg: number;
   completed: boolean;
+  is_drop_set: boolean;
+  drops: DropSetEntry[];
 }
 
 export interface WorkoutHistoryItem {
