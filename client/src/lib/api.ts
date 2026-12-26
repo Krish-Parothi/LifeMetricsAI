@@ -211,6 +211,8 @@ export function upsertExerciseSet(
     actual_reps: number;
     actual_weight_kg: number;
     completed?: boolean;
+    is_drop_set?: boolean;
+    drops?: Array<{ actual_reps: number; actual_weight_kg: number }>;
   },
 ) {
   return apiRequest<DailyExercise>(

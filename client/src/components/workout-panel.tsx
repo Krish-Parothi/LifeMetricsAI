@@ -59,11 +59,19 @@ interface WorkoutPanelProps {
       actual_reps: number;
       actual_weight_kg: number;
       completed: boolean;
+      is_drop_set?: boolean;
+      drops?: Array<{ actual_reps: number; actual_weight_kg: number }>;
     },
   ) => Promise<void>;
   onDeleteSet: (exerciseId: number, setNumber: number) => Promise<void>;
   defaultExpandSets?: boolean;
   variant?: "full" | "compact";
+}
+
+interface DropDraft {
+  id: number;
+  reps: string;
+  weight: string;
 }
 
 const GYM_STATUS_OPTIONS: ReadonlyArray<{
@@ -85,13 +93,15 @@ function parseDefaultReps(targetReps: string): number {
 function SetLogRow({
   exercise,
   setNumber,
+  canRemoveSet,
   onSaveSet,
-  onDeleteSet,
+  onRemoveSet,
 }: {
   exercise: DailyExercise;
   setNumber: number;
+  canRemoveSet: boolean;
   onSaveSet: WorkoutPanelProps["onSaveSet"];
-  onDeleteSet: WorkoutPanelProps["onDeleteSet"];
+  onRemoveSet: () => Promise<void>;
 }) {
   const existing = exercise.set_logs.find((s) => s.set_number === setNumber);
   const [reps, setReps] = useState<string>(
@@ -102,14 +112,60 @@ function SetLogRow({
   const [weight, setWeight] = useState<string>(
     existing ? String(existing.actual_weight_kg) : String(exercise.weight_kg),
   );
+  const [isDropSet, setIsDropSet] = useState<boolean>(
+    Boolean(existing?.is_drop_set),
+  );
+  const [drops, setDrops] = useState<DropDraft[]>(() =>
+    (existing?.drops ?? []).map((d, idx) => ({
+      id: d.id ?? idx + 1,
+      reps: String(d.actual_reps),
+      weight: String(d.actual_weight_kg),
+    })),
+  );
+  const [nextDropId, setNextDropId] = useState<number>(
+    (existing?.drops.length ?? 0) + 100,
+  );
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (existing) {
       setReps(String(existing.actual_reps));
       setWeight(String(existing.actual_weight_kg));
+      setIsDropSet(Boolean(existing.is_drop_set));
+      setDrops(
+        (existing.drops ?? []).map((d, idx) => ({
+          id: d.id ?? idx + 1,
+          reps: String(d.actual_reps),
+          weight: String(d.actual_weight_kg),
+        })),
+      );
     }
   }, [existing]);
+
+  function makeNextDrop(currentDrops: DropDraft[]): DropDraft {
+    const prev = currentDrops.at(-1);
+    const baseWeight = Number.parseFloat(prev ? prev.weight : weight) || 0;
+    const baseReps = Number.parseInt(prev ? prev.reps : reps, 10) || 10;
+    const id = nextDropId;
+    setNextDropId((val) => val + 1);
+    return {
+      id,
+      reps: String(baseReps + 2),
+      weight: String(Math.max(0, baseWeight - 5)),
+    };
+  }
+
+  function handleToggleDropSet() {
+    const next = !isDropSet;
+    setIsDropSet(next);
+    if (next && drops.length === 0) {
+      setDrops([makeNextDrop([])]);
+    }
+  }
+
+  function handleAddDropEntry() {
+    setDrops((prev) => [...prev, makeNextDrop(prev)]);
+  }
 
   async function handleSave() {
     setSaving(true);
@@ -118,6 +174,13 @@ function SetLogRow({
         actual_reps: Math.max(0, Number.parseInt(reps, 10) || 0),
         actual_weight_kg: Math.max(0, Number.parseFloat(weight) || 0),
         completed: true,
+        is_drop_set: isDropSet,
+        drops: isDropSet
+          ? drops.map((d) => ({
+              actual_reps: Math.max(0, Number.parseInt(d.reps, 10) || 0),
+              actual_weight_kg: Math.max(0, Number.parseFloat(d.weight) || 0),
+            }))
+          : [],
       });
     } finally {
       setSaving(false);
@@ -128,65 +191,160 @@ function SetLogRow({
 
   return (
     <div
-      className={`flex flex-wrap items-center gap-2.5 rounded-2xl border px-3.5 py-2 text-xs ${
+      className={`group space-y-2 rounded-2xl border px-3.5 py-2 text-xs ${
         isSaved
-          ? "border-[#c7dfb4] bg-[#eaf6e1]"
-          : "border-[#e4d9cc] bg-[#f9f5ef]"
+          ? isDropSet
+            ? "border-[#dfbe9b] bg-[#fbf2e6]"
+            : "border-[#c7dfb4] bg-[#eaf6e1]"
+          : isDropSet
+            ? "border-[#e3c8aa] bg-[#fcf6ef]"
+            : "border-[#e4d9cc] bg-[#f9f5ef]"
       }`}
     >
-      <span className="w-11 shrink-0 font-mono font-semibold text-[#432818]">
-        Set {setNumber}
-      </span>
-      <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#6d5748]">
-        <input
-          type="number"
-          min={0}
-          max={500}
-          value={reps}
-          onChange={(e) => setReps(e.target.value)}
-          aria-label={`Actual reps for ${exercise.name} set ${setNumber}`}
-          className="w-14 rounded-xl border border-[#d5c6b4] bg-white px-2 py-1 text-center font-mono text-xs font-semibold text-[#2b1d14] outline-none focus:border-[#4d6b18]"
-        />
-        <span>reps</span>
-      </label>
-      <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#6d5748]">
-        <input
-          type="number"
-          min={0}
-          max={1000}
-          step={0.5}
-          value={weight}
-          onChange={(e) => setWeight(e.target.value)}
-          aria-label={`Actual weight kg for ${exercise.name} set ${setNumber}`}
-          className="w-16 rounded-xl border border-[#d5c6b4] bg-white px-2 py-1 text-center font-mono text-xs font-semibold text-[#2b1d14] outline-none focus:border-[#4d6b18]"
-        />
-        <span>kg</span>
-      </label>
-      <div className="ml-auto flex items-center gap-1">
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => void handleSave()}
-          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
-            isSaved
-              ? "bg-[#4d6b18] text-white hover:bg-[#3a5211]"
-              : "bg-[#432818] text-[#f9f5ef] hover:bg-[#2b1a10]"
-          }`}
-        >
-          <Check className="h-3 w-3 stroke-[3]" />
-          {isSaved ? "Saved" : "Save"}
-        </button>
-        {existing ? (
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="w-12 shrink-0 font-mono font-semibold text-[#432818]">
+          Set {setNumber}
+        </span>
+        <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#6d5748]">
+          <input
+            type="number"
+            min={0}
+            max={500}
+            value={reps}
+            onChange={(e) => setReps(e.target.value)}
+            aria-label={`Actual reps for ${exercise.name} set ${setNumber}`}
+            className="w-14 rounded-xl border border-[#d5c6b4] bg-white px-2 py-1 text-center font-mono text-xs font-semibold text-[#2b1d14] outline-none focus:border-[#4d6b18]"
+          />
+          <span>reps</span>
+        </label>
+        <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#6d5748]">
+          <input
+            type="number"
+            min={0}
+            max={1000}
+            step={0.5}
+            value={weight}
+            onChange={(e) => setWeight(e.target.value)}
+            aria-label={`Actual weight kg for ${exercise.name} set ${setNumber}`}
+            className="w-16 rounded-xl border border-[#d5c6b4] bg-white px-2 py-1 text-center font-mono text-xs font-semibold text-[#2b1d14] outline-none focus:border-[#4d6b18]"
+          />
+          <span>kg</span>
+        </label>
+
+        <div className="ml-auto flex items-center gap-1.5">
           <button
             type="button"
-            aria-label={`Clear ${exercise.name} set ${setNumber}`}
-            onClick={() => void onDeleteSet(exercise.id, setNumber)}
-            className="rounded-full p-1 text-[#9c8776] hover:bg-[#fdf0ee] hover:text-[#b42318]"
+            onClick={handleToggleDropSet}
+            aria-pressed={isDropSet}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+              isDropSet
+                ? "border-[#9c5221] bg-[#9c5221] text-white"
+                : "border-[#d5c6b4] bg-white text-[#6d5748] hover:border-[#9c5221] hover:text-[#9c5221]"
+            }`}
           >
-            <X className="h-3.5 w-3.5" />
+            {isDropSet ? "Drop ↓" : "Drop"}
           </button>
-        ) : null}
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleSave()}
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+              isSaved
+                ? "bg-[#4d6b18] text-white hover:bg-[#3a5211]"
+                : "bg-[#432818] text-[#f9f5ef] hover:bg-[#2b1a10]"
+            }`}
+          >
+            <Check className="h-3 w-3 stroke-[3]" />
+            {isSaved ? "Saved" : "Save"}
+          </button>
+          {canRemoveSet || existing ? (
+            <button
+              type="button"
+              aria-label={`Delete ${exercise.name} set ${setNumber}`}
+              title="Delete set"
+              onClick={() => void onRemoveSet()}
+              className="rounded-full p-1.5 text-[#9c8776] opacity-0 transition-all hover:bg-[#fdf0ee] hover:text-[#b42318] focus:opacity-100 group-hover:opacity-100"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+        </div>
       </div>
+
+      {/* Reduced-Weight Drop Entries */}
+      {isDropSet ? (
+        <div className="space-y-1.5 border-t border-[#e7d4be] pt-2 pl-3 sm:pl-14">
+          {drops.map((drop, idx) => (
+            <div
+              key={drop.id}
+              className="flex flex-wrap items-center gap-2 text-[11px]"
+            >
+              <span className="w-12 shrink-0 font-mono font-semibold text-[#9c5221]">
+                Drop {idx + 1}
+              </span>
+              <label className="flex items-center gap-1 text-[#6d5748]">
+                <input
+                  type="number"
+                  min={0}
+                  max={500}
+                  value={drop.reps}
+                  onChange={(e) =>
+                    setDrops((prev) =>
+                      prev.map((item) =>
+                        item.id === drop.id
+                          ? { ...item, reps: e.target.value }
+                          : item,
+                      ),
+                    )
+                  }
+                  aria-label={`Drop ${idx + 1} reps for ${exercise.name} set ${setNumber}`}
+                  className="w-14 rounded-lg border border-[#e3c8aa] bg-white px-2 py-0.5 text-center font-mono text-xs font-semibold text-[#2b1d14] outline-none focus:border-[#9c5221]"
+                />
+                <span>reps</span>
+              </label>
+              <label className="flex items-center gap-1 text-[#6d5748]">
+                <input
+                  type="number"
+                  min={0}
+                  max={1000}
+                  step={0.5}
+                  value={drop.weight}
+                  onChange={(e) =>
+                    setDrops((prev) =>
+                      prev.map((item) =>
+                        item.id === drop.id
+                          ? { ...item, weight: e.target.value }
+                          : item,
+                      ),
+                    )
+                  }
+                  aria-label={`Drop ${idx + 1} weight kg for ${exercise.name} set ${setNumber}`}
+                  className="w-16 rounded-lg border border-[#e3c8aa] bg-white px-2 py-0.5 text-center font-mono text-xs font-semibold text-[#2b1d14] outline-none focus:border-[#9c5221]"
+                />
+                <span>kg</span>
+              </label>
+              <button
+                type="button"
+                aria-label={`Remove drop ${idx + 1}`}
+                onClick={() =>
+                  setDrops((prev) => prev.filter((item) => item.id !== drop.id))
+                }
+                className="rounded-full p-1 text-[#a5866b] hover:bg-[#fdf0ee] hover:text-[#b42318]"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={handleAddDropEntry}
+            className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#d4ae86] bg-white/70 px-2.5 py-0.5 text-[11px] font-semibold text-[#9c5221] hover:bg-white"
+          >
+            <Plus className="h-3 w-3" />
+            Weight drop
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -234,7 +392,18 @@ export function WorkoutPanel({
         sum +
         ex.set_logs
           .filter((s) => s.completed)
-          .reduce((acc, s) => acc + s.actual_reps * s.actual_weight_kg, 0),
+          .reduce(
+            (acc, s) =>
+              acc +
+              s.actual_reps * s.actual_weight_kg +
+              (s.is_drop_set
+                ? s.drops.reduce(
+                    (dAcc, d) => dAcc + d.actual_reps * d.actual_weight_kg,
+                    0,
+                  )
+                : 0),
+            0,
+          ),
       0,
     ),
   );
@@ -686,21 +855,43 @@ export function WorkoutPanel({
                       const done = log
                         ? log.completed
                         : ex.completed_sets >= setNum;
+                      const isDrop = Boolean(log?.is_drop_set);
+                      const dropSummary =
+                        isDrop && log?.drops.length
+                          ? ` → ${log.drops
+                              .map(
+                                (d) =>
+                                  `${d.actual_weight_kg}kg×${d.actual_reps}`,
+                              )
+                              .join(" → ")}`
+                          : "";
                       return (
                         <button
                           key={setNum}
                           type="button"
+                          title={
+                            log
+                              ? `Set ${setNum}: ${log.actual_weight_kg}kg×${log.actual_reps}${dropSummary}`
+                              : `Toggle set ${setNum}`
+                          }
                           onClick={() => void handleSetClick(ex, setNum)}
                           className={`inline-flex h-7 items-center gap-1 rounded-full border px-3 font-mono text-xs font-semibold tabular-nums transition-colors ${
                             done
-                              ? "border-[#4d6b18] bg-[#4d6b18] text-white"
-                              : "border-[#d5c6b4] bg-white text-[#432818] hover:border-[#432818]"
+                              ? isDrop
+                                ? "border-[#9c5221] bg-[#9c5221] text-white"
+                                : "border-[#4d6b18] bg-[#4d6b18] text-white"
+                              : isDrop
+                                ? "border-[#d4ae86] bg-[#fcf6ef] text-[#9c5221]"
+                                : "border-[#d5c6b4] bg-white text-[#432818] hover:border-[#432818]"
                           }`}
                         >
                           {done ? (
                             <Check className="h-3 w-3 stroke-[3]" />
                           ) : null}
-                          <span>S{setNum}</span>
+                          <span>
+                            S{setNum}
+                            {isDrop ? "↓" : ""}
+                          </span>
                           {log && log.actual_reps > 0 ? (
                             <span className="text-[10px] opacity-85">
                               {log.actual_reps}
@@ -750,36 +941,80 @@ export function WorkoutPanel({
                 {/* Actual Per-Set Input Rows */}
                 {isExpanded ? (
                   <div className="mt-3 space-y-2 border-t border-[#e4d9cc] pt-3">
-                    <div className="flex items-center justify-between text-[11px] font-medium text-[#725d4e]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-[#725d4e]">
                       <span>
                         Suggested: {ex.target_sets} sets × {ex.target_reps}
                         {ex.weight_kg > 0 ? ` @ ${ex.weight_kg} kg` : ""}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void onUpdateExercise(ex.id, {
-                            target_sets: Math.min(20, ex.target_sets + 1),
-                          })
-                        }
-                        className="inline-flex items-center gap-0.5 font-semibold text-[#4d6b18] hover:underline"
-                      >
-                        <Plus className="h-3 w-3" />
-                        Add set
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextSetNum = totalSetsToShow + 1;
+                            const baseReps = parseDefaultReps(ex.target_reps);
+                            const baseWeight = ex.weight_kg;
+                            void onSaveSet(ex.id, nextSetNum, {
+                              actual_reps: baseReps,
+                              actual_weight_kg: baseWeight,
+                              completed: false,
+                              is_drop_set: true,
+                              drops: [
+                                {
+                                  actual_reps: baseReps + 2,
+                                  actual_weight_kg: Math.max(0, baseWeight - 5),
+                                },
+                              ],
+                            });
+                          }}
+                          className="inline-flex items-center gap-0.5 font-semibold text-[#9c5221] hover:underline"
+                        >
+                          <Plus className="h-3 w-3" />
+                          Drop set
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void onUpdateExercise(ex.id, {
+                              target_sets: Math.min(20, ex.target_sets + 1),
+                            })
+                          }
+                          className="inline-flex items-center gap-0.5 font-semibold text-[#4d6b18] hover:underline"
+                        >
+                          <Plus className="h-3 w-3" />
+                          Add set
+                        </button>
+                      </div>
                     </div>
                     {Array.from(
                       { length: totalSetsToShow },
                       (_, i) => i + 1,
-                    ).map((setNum) => (
-                      <SetLogRow
-                        key={`${ex.id}-${setNum}`}
-                        exercise={ex}
-                        setNumber={setNum}
-                        onSaveSet={onSaveSet}
-                        onDeleteSet={onDeleteSet}
-                      />
-                    ))}
+                    ).map((setNum) => {
+                      const setLog = ex.set_logs.find(
+                        (s) => s.set_number === setNum,
+                      );
+                      return (
+                        <SetLogRow
+                          key={`${ex.id}-${setNum}`}
+                          exercise={ex}
+                          setNumber={setNum}
+                          canRemoveSet={totalSetsToShow > 1}
+                          onSaveSet={onSaveSet}
+                          onRemoveSet={async () => {
+                            if (setLog) {
+                              await onDeleteSet(ex.id, setNum);
+                            }
+                            if (
+                              totalSetsToShow > 1 &&
+                              (setNum >= ex.target_sets || !setLog)
+                            ) {
+                              await onUpdateExercise(ex.id, {
+                                target_sets: Math.max(1, ex.target_sets - 1),
+                              });
+                            }
+                          }}
+                        />
+                      );
+                    })}
                   </div>
                 ) : null}
               </div>

@@ -13,6 +13,7 @@ from server.schemas import (
     DailyExerciseUpdate,
     DailyWorkoutOut,
     DailyWorkoutUpdate,
+    DropSetEntryOut,
     ExerciseSetLogOut,
     ExerciseSetLogUpsert,
     ReorderRequest,
@@ -38,13 +39,18 @@ def _parse_date(log_date: str) -> date:
         ) from exc
 
 
-def _row_to_set_log(row: sqlite3.Row) -> ExerciseSetLogOut:
+def _row_to_set_log(
+    row: sqlite3.Row,
+    drops: list[DropSetEntryOut] | None = None,
+) -> ExerciseSetLogOut:
     return ExerciseSetLogOut(
         id=row["id"],
         set_number=row["set_number"],
         actual_reps=row["actual_reps"],
         actual_weight_kg=row["actual_weight_kg"],
         completed=bool(row["completed"]),
+        is_drop_set=bool(row["is_drop_set"]),
+        drops=drops if drops is not None else [],
     )
 
 
@@ -62,9 +68,34 @@ def _fetch_sets_map(
         """,
         exercise_ids,
     ).fetchall()
+
+    set_log_ids = [row["id"] for row in rows]
+    drops_map: dict[int, list[DropSetEntryOut]] = {sid: [] for sid in set_log_ids}
+    if set_log_ids:
+        drop_placeholders = ",".join("?" for _ in set_log_ids)
+        drop_rows = conn.execute(
+            f"""
+            SELECT * FROM daily_exercise_set_drops
+            WHERE set_log_id IN ({drop_placeholders})
+            ORDER BY drop_order ASC, id ASC
+            """,
+            set_log_ids,
+        ).fetchall()
+        for drow in drop_rows:
+            drops_map[drow["set_log_id"]].append(
+                DropSetEntryOut(
+                    id=drow["id"],
+                    drop_order=drow["drop_order"],
+                    actual_reps=drow["actual_reps"],
+                    actual_weight_kg=drow["actual_weight_kg"],
+                )
+            )
+
     sets_map: dict[int, list[ExerciseSetLogOut]] = {ex_id: [] for ex_id in exercise_ids}
     for row in rows:
-        sets_map[row["daily_exercise_id"]].append(_row_to_set_log(row))
+        sets_map[row["daily_exercise_id"]].append(
+            _row_to_set_log(row, drops_map.get(row["id"], []))
+        )
     return sets_map
 
 
@@ -174,7 +205,20 @@ async def get_recent_workout_history(
                     """,
                     ex_ids,
                 ).fetchone()
-                volume_kg = round(float(vol_row["vol"]), 1) if vol_row else 0.0
+                drop_vol_row = conn.execute(
+                    f"""
+                    SELECT COALESCE(SUM(d.actual_reps * d.actual_weight_kg), 0) AS vol
+                    FROM daily_exercise_set_drops d
+                    JOIN daily_exercise_sets s ON s.id = d.set_log_id
+                    WHERE s.daily_exercise_id IN ({placeholders})
+                      AND s.completed = 1
+                      AND s.is_drop_set = 1
+                    """,
+                    ex_ids,
+                ).fetchone()
+                base_vol = float(vol_row["vol"]) if vol_row else 0.0
+                drop_vol = float(drop_vol_row["vol"]) if drop_vol_row else 0.0
+                volume_kg = round(base_vol + drop_vol, 1)
             results.append(
                 WorkoutHistoryItemOut(
                     log_date=log_date,
@@ -459,12 +503,14 @@ async def upsert_exercise_set(
         conn.execute(
             """
             INSERT INTO daily_exercise_sets (
-                daily_exercise_id, set_number, actual_reps, actual_weight_kg, completed
-            ) VALUES (?, ?, ?, ?, ?)
+                daily_exercise_id, set_number, actual_reps, actual_weight_kg,
+                completed, is_drop_set
+            ) VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(daily_exercise_id, set_number) DO UPDATE SET
                 actual_reps = excluded.actual_reps,
                 actual_weight_kg = excluded.actual_weight_kg,
-                completed = excluded.completed
+                completed = excluded.completed,
+                is_drop_set = excluded.is_drop_set
             """,
             (
                 exercise_id,
@@ -472,8 +518,38 @@ async def upsert_exercise_set(
                 body.actual_reps,
                 body.actual_weight_kg,
                 int(body.completed),
+                int(body.is_drop_set),
             ),
         )
+        set_row = conn.execute(
+            "SELECT id FROM daily_exercise_sets WHERE daily_exercise_id = ? AND set_number = ?",
+            (exercise_id, set_number),
+        ).fetchone()
+        assert set_row is not None
+        set_log_id = set_row["id"]
+
+        if body.drops is not None:
+            conn.execute(
+                "DELETE FROM daily_exercise_set_drops WHERE set_log_id = ?",
+                (set_log_id,),
+            )
+            if body.is_drop_set and body.drops:
+                conn.executemany(
+                    """
+                    INSERT INTO daily_exercise_set_drops (
+                        set_log_id, drop_order, actual_reps, actual_weight_kg
+                    ) VALUES (?, ?, ?, ?)
+                    """,
+                    [
+                        (set_log_id, idx, drop.actual_reps, drop.actual_weight_kg)
+                        for idx, drop in enumerate(body.drops, start=1)
+                    ],
+                )
+        elif not body.is_drop_set:
+            conn.execute(
+                "DELETE FROM daily_exercise_set_drops WHERE set_log_id = ?",
+                (set_log_id,),
+            )
         return _sync_exercise_from_sets(conn, exercise_id)
 
     return await run_db(_db_path(request), _upsert)

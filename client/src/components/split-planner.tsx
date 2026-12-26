@@ -372,13 +372,27 @@ export function SplitPlanner({
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
+                    aria-label={`Decrease sets for ${ex.name}`}
+                    disabled={ex.target_sets <= 1}
+                    onClick={() =>
+                      void onUpdateSplitExercise(ex.id, {
+                        target_sets: Math.max(1, ex.target_sets - 1),
+                      })
+                    }
+                    className="rounded-full border border-[#dfd2c3] px-2.5 py-1 text-[11px] font-semibold text-[#432818] hover:bg-[#efe6dc] disabled:opacity-30"
+                  >
+                    -Set
+                  </button>
+                  <button
+                    type="button"
                     aria-label={`Increase sets for ${ex.name}`}
+                    disabled={ex.target_sets >= 20}
                     onClick={() =>
                       void onUpdateSplitExercise(ex.id, {
                         target_sets: Math.min(20, ex.target_sets + 1),
                       })
                     }
-                    className="rounded-full border border-[#dfd2c3] px-2.5 py-1 text-[11px] font-semibold text-[#432818] hover:bg-[#efe6dc]"
+                    className="rounded-full border border-[#dfd2c3] px-2.5 py-1 text-[11px] font-semibold text-[#432818] hover:bg-[#efe6dc] disabled:opacity-30"
                   >
                     +Set
                   </button>

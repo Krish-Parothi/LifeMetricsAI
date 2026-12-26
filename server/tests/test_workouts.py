@@ -128,3 +128,47 @@ def test_per_set_actual_reps_weight_and_history_volume(tmp_path: Path) -> None:
         assert after_del.status_code == 200
         assert after_del.json()["completed_sets"] == 1
         assert after_del.json()["status"] == "pending"
+
+
+def test_drop_set_flag_entries_and_volume(tmp_path: Path) -> None:
+    with _client(tmp_path) as client:
+        day = client.get("/api/v1/workouts/2026-12-21").json()
+        ex = day["exercises"][0]
+
+        res = client.put(
+            f"/api/v1/workouts/exercises/{ex['id']}/sets/1",
+            json={
+                "actual_reps": 8,
+                "actual_weight_kg": 60.0,
+                "completed": True,
+                "is_drop_set": True,
+                "drops": [
+                    {"actual_reps": 10, "actual_weight_kg": 45.0},
+                    {"actual_reps": 12, "actual_weight_kg": 30.0},
+                ],
+            },
+        )
+        assert res.status_code == 200
+        set1 = res.json()["set_logs"][0]
+        assert set1["is_drop_set"] is True
+        assert len(set1["drops"]) == 2
+        assert set1["drops"][0]["actual_weight_kg"] == 45.0
+        assert set1["drops"][1]["actual_reps"] == 12
+
+        # Volume = 8*60 + 10*45 + 12*30 = 480 + 450 + 360 = 1290 kg
+        history = client.get("/api/v1/workouts/history/recent?end_date=2026-12-21&days=7").json()
+        assert history[0]["volume_kg"] == 1290.0
+
+        # Turning off drop set clears its drop entries
+        cleared = client.put(
+            f"/api/v1/workouts/exercises/{ex['id']}/sets/1",
+            json={
+                "actual_reps": 8,
+                "actual_weight_kg": 60.0,
+                "completed": True,
+                "is_drop_set": False,
+            },
+        )
+        assert cleared.status_code == 200
+        assert cleared.json()["set_logs"][0]["is_drop_set"] is False
+        assert cleared.json()["set_logs"][0]["drops"] == []

@@ -66,11 +66,23 @@ CREATE TABLE IF NOT EXISTS daily_exercise_sets (
     actual_reps INTEGER NOT NULL DEFAULT 0 CHECK (actual_reps >= 0 AND actual_reps <= 500),
     actual_weight_kg REAL NOT NULL DEFAULT 0 CHECK (actual_weight_kg >= 0),
     completed INTEGER NOT NULL DEFAULT 1,
+    is_drop_set INTEGER NOT NULL DEFAULT 0,
     UNIQUE(daily_exercise_id, set_number)
 );
 
 CREATE INDEX IF NOT EXISTS idx_daily_exercise_sets_ex
     ON daily_exercise_sets(daily_exercise_id, set_number);
+
+CREATE TABLE IF NOT EXISTS daily_exercise_set_drops (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    set_log_id INTEGER NOT NULL REFERENCES daily_exercise_sets(id) ON DELETE CASCADE,
+    drop_order INTEGER NOT NULL CHECK (drop_order >= 1 AND drop_order <= 20),
+    actual_reps INTEGER NOT NULL DEFAULT 0 CHECK (actual_reps >= 0 AND actual_reps <= 500),
+    actual_weight_kg REAL NOT NULL DEFAULT 0 CHECK (actual_weight_kg >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_daily_set_drops_set
+    ON daily_exercise_set_drops(set_log_id, drop_order);
 
 CREATE TABLE IF NOT EXISTS nutrition_targets (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -389,6 +401,15 @@ def init_db(db_path: Path) -> None:
     """Create schema tables and seed default split, targets, and scoring rules once."""
     with db_session(db_path) as conn:
         conn.executescript(_SCHEMA_SQL)
+
+        # Lightweight migration for existing databases created before drop-set support
+        set_cols = {
+            row["name"] for row in conn.execute("PRAGMA table_info(daily_exercise_sets)").fetchall()
+        }
+        if "is_drop_set" not in set_cols:
+            conn.execute(
+                "ALTER TABLE daily_exercise_sets ADD COLUMN is_drop_set INTEGER NOT NULL DEFAULT 0"
+            )
 
         split_count = conn.execute("SELECT COUNT(*) FROM weekly_splits").fetchone()[0]
         if split_count == 0:
