@@ -195,11 +195,13 @@ _DEFAULT_EXERCISES: list[tuple[int, int, str, str, int, str, float]] = [
     (0, 5, "Overhead Rope Tricep Extension", "Triceps", 3, "10-12", 22.5),
     (0, 6, "EZ-Bar Skull Crusher", "Triceps", 3, "8-12", 25.0),
     # Tuesday - Back & Biceps
-    (1, 1, "Weighted Pull-Ups", "Lats", 4, "6-10", 10.0),
-    (1, 2, "Barbell Bent-Over Row", "Mid Back", 4, "8-10", 70.0),
-    (1, 3, "Seated Cable Row", "Back", 3, "10-12", 55.0),
-    (1, 4, "Face Pulls", "Rear Delts", 3, "15", 22.5),
-    (1, 5, "Incline Dumbbell Curl", "Biceps", 3, "10-12", 14.0),
+    (1, 1, "Lat Pulldown", "Lats", 4, "8-12", 45.0),
+    (1, 2, "Seated Cable Row", "Mid Back", 4, "8-12", 45.0),
+    (1, 3, "Bent-Over High Cable Row", "Upper Back", 3, "10-12", 35.0),
+    (1, 4, "Back Hyperextension", "Lower Back", 3, "12-15", 0.0),
+    (1, 5, "Barbell / EZ-Bar Bicep Curl", "Biceps", 3, "8-12", 25.0),
+    (1, 6, "Hammer Curls", "Brachialis", 3, "10-12", 14.0),
+    (1, 7, "Preacher Curls", "Biceps", 3, "10-12", 22.5),
     # Wednesday - Legs & Core
     (2, 1, "Barbell Back Squat", "Quads", 4, "6-8", 100.0),
     (2, 2, "Romanian Deadlift", "Hamstrings", 4, "8-10", 90.0),
