@@ -47,7 +47,7 @@ def test_daily_workout_warmup_sets_and_split_override(tmp_path: Path) -> None:
         )
         assert switched.status_code == 200
         assert switched.json()["muscle_group"] == "Back & Biceps"
-        assert switched.json()["exercises"][0]["name"] == "Weighted Pull-Ups"
+        assert switched.json()["exercises"][0]["name"] == "Lat Pulldown"
 
 
 def test_add_reorder_skip_and_delete_daily_exercise(tmp_path: Path) -> None:

@@ -451,8 +451,10 @@ export function LifeMetricsApp() {
                   </div>
                 ) : (
                   <SplitPlanner
+                    key={`planner-${dashboard.workout.weekday}`}
                     splits={dashboard.splits}
                     selectedDateLabel={formatReadableDate(selectedDate)}
+                    initialWeekday={dashboard.workout.weekday}
                     onUpdateSplit={(weekday, payload) =>
                       mutate(
                         () => updateWeeklySplit(weekday, payload),

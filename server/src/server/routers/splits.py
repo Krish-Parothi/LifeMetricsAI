@@ -416,3 +416,17 @@ async def reorder_split_exercises(
         return _fetch_split_day(conn, weekday)
 
     return await run_db(_db_path(request), _reorder)
+
+
+@router.post("/{weekday}/sync")
+async def sync_split_day(
+    request: Request,
+    weekday: Annotated[int, ApiPath(ge=0, le=6)],
+) -> WeeklySplitOut:
+    """Explicitly sync a weekday's exercises to today's and future matching logs."""
+
+    def _sync(conn: sqlite3.Connection) -> WeeklySplitOut:
+        _sync_split_to_active_logs(conn, weekday)
+        return _fetch_split_day(conn, weekday)
+
+    return await run_db(_db_path(request), _sync)
