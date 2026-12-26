@@ -46,6 +46,8 @@ def test_ensure_daily_log_clones_monday_chest_exercises(tmp_path: Path) -> None:
 
     assert log["muscle_group"] == "Chest & Triceps"
     assert log["gym_status"] == "planned"
-    assert len(exercises) == 5
-    assert exercises[0]["name"] == "Barbell Bench Press"
+    assert len(exercises) == 6
+    assert exercises[0]["name"] == "Incline Dumbbell Press"
     assert exercises[0]["position"] == 1
+    assert exercises[3]["name"] == "Straight-Bar Cable Pushdown"
+    assert exercises[5]["name"] == "EZ-Bar Skull Crusher"

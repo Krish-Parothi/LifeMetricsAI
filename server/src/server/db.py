@@ -188,11 +188,12 @@ _DEFAULT_SPLITS: list[tuple[int, str, str, int, str, str]] = [
 
 _DEFAULT_EXERCISES: list[tuple[int, int, str, str, int, str, float]] = [
     # Monday - Chest & Triceps
-    (0, 1, "Barbell Bench Press", "Chest", 4, "6-8", 80.0),
-    (0, 2, "Incline Dumbbell Press", "Upper Chest", 4, "8-10", 30.0),
-    (0, 3, "Weighted Chest Dips", "Lower Chest", 3, "10-12", 10.0),
-    (0, 4, "Cable Chest Fly", "Chest", 3, "12-15", 20.0),
-    (0, 5, "Overhead Rope Tricep Extension", "Triceps", 3, "12-15", 25.0),
+    (0, 1, "Incline Dumbbell Press", "Upper Chest", 6, "8-10", 30.0),
+    (0, 2, "Pec-Deck Fly", "Middle Chest", 5, "8-12", 25.0),
+    (0, 3, "Cable Chest Fly", "Lower Chest", 5, "8-12", 25.0),
+    (0, 4, "Straight-Bar Cable Pushdown", "Triceps", 3, "10-12", 25.0),
+    (0, 5, "Overhead Rope Tricep Extension", "Triceps", 3, "10-12", 22.5),
+    (0, 6, "EZ-Bar Skull Crusher", "Triceps", 3, "8-12", 25.0),
     # Tuesday - Back & Biceps
     (1, 1, "Weighted Pull-Ups", "Lats", 4, "6-10", 10.0),
     (1, 2, "Barbell Bent-Over Row", "Mid Back", 4, "8-10", 70.0),
